@@ -44,6 +44,7 @@ class Dish:
     fat: int
     ingredients: List[str]
     description: str = ""
+    image: str = ""  # optional photo URL; local photos go in assets/dishes/<id>.jpg
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "Dish":
@@ -170,6 +171,7 @@ class Session:
 @dataclass
 class TurnResult:
     reply: str
+    reply_compact: str = ""  # reply without the dish list (the UI shows cards instead)
     cards: List[Dict[str, Any]] = field(default_factory=list)
     outcome: str = ""
     intent: str = ""

@@ -15,7 +15,7 @@ cp .env.example .env               # Windows: copy .env.example .env   then edit
 
 **Step 1 – prove it works with zero dependencies on any LLM/API** (rules-only mode):
 ```bash
-python -m unittest discover -s tests -v      # 30 tests, fully offline
+python -m unittest discover -s tests -v      # 34 tests, fully offline
 LLM_PROVIDER=mock WEATHER_MODE=fixture python chat_cli.py
 ```
 (Windows PowerShell: `$env:LLM_PROVIDER="mock"; $env:WEATHER_MODE="fixture"; python chat_cli.py`)
@@ -33,6 +33,18 @@ Override the model with `LLM_MODEL=...`. Model names change over time — check 
 ```bash
 streamlit run app.py
 ```
+
+## 1b. The UI (food-app style)
+Top bar (logo · city box · live-weather chip · new chat), pill navigation, a **weather-themed hero banner**
+(rain → indigo ☔, heat → orange ☀️, cold → blue ❄️), one-tap **mood pills** (they go through the same agent
+pipeline as typed text, so context is preserved), live **active-filter chips**, an **"Inspired by today's weather"**
+row of round dish images, rich recommendation cards (price badge, Indian veg/non-veg mark, spice/kcal/protein,
+the agents' reason), a simulated-checkout card, and a "How I decided" agent trace under each reply.
+
+**Real food photos:** drop `assets/dishes/<dish_id>.jpg` (ids are in `data/dishes.json`) or set `"image": "https://…"`
+on a dish. Without a photo each dish gets a coloured emoji disc. Use photos you own or that are licensed
+(your own, Unsplash/Pexels) — don't copy images from Zomato/Swiggy. Styling lives in `moodmunch/ui.py`
+(colours at the top: `BRAND_A`, `BRAND_B`).
 
 ## 2. Architecture
 
@@ -91,9 +103,11 @@ moodmunch/
   weather.py llm.py db.py schemas.py respond.py config.py catalog.py
 data/dishes.json       20 dishes (Indian, Chinese, Italian, Continental)
 eval/                  scenarios.py (31) · run_eval.py
-tests/test_core.py     30 offline tests
+tests/test_core.py     34 offline tests
+assets/dishes/         put real dish photos here
+moodmunch/ui.py        CSS theme + HTML builders for the UI
 ```
 
 ## 6. What has and hasn't been verified
-Verified offline (rules-only mode, fixture weather, built-in graph runner): all 30 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
-**Not yet exercised against real services:** live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the Streamlit UI. Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.
+Verified offline (rules-only mode, fixture weather, built-in graph runner): all 34 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
+**Not yet exercised against real services:** live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the live Streamlit app. (The UI components were rendered once in a static preview to check layout, but the CSS that restyles Streamlit's own widgets — the pill tabs and bordered cards — depends on your Streamlit version, so check it in the browser.) Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.

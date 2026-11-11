@@ -272,3 +272,39 @@ class TestScenarios(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestUIBuilders(unittest.TestCase):
+    def test_html_builders_escape_and_fallback(self):
+        from moodmunch import ui
+        from moodmunch.respond import card
+        d = CAT["paneer_tikka_bowl"]
+        self.assertIn("🍢", ui.circle(d.id, d.cuisine, "", 100))  # emoji fallback, no photo needed
+        c = card(d, "<script>alert(1)</script> warm & tasty", True)
+        html_out = ui.dish_card(c)
+        self.assertNotIn("<script>", html_out)
+        self.assertIn("₹250", html_out)
+        self.assertIn("mm-veg", ui.veg_mark("vegetarian"))
+        self.assertIn("#B3261E", ui.veg_mark("non_veg"))  # red mark for non-veg
+
+    def test_hero_and_chips(self):
+        from moodmunch import ui
+        self.assertIn("☔", ui.hero(fixture_weather("Delhi"), "Delhi"))
+        self.assertIn("☀️", ui.hero(fixture_weather("Chennai"), "Chennai"))
+        self.assertIn("mm-hero", ui.hero(None, None))
+        self.assertEqual(ui.filter_chips(UserContext()), "")
+        chips = ui.filter_chips(UserContext(diet="vegan", budget=200, allergies=["peanut"]))
+        self.assertIn("Vegan", chips)
+        self.assertIn("200", chips)
+
+    def test_every_dish_has_a_visual(self):
+        from moodmunch import ui
+        self.assertTrue(all(i in ui.EMOJI for i in CAT))
+
+    def test_compact_reply_hides_list_but_keeps_cards(self):
+        app = make_app()
+        s = app.new_session("u", "Delhi")
+        r = app.chat(s, "suggest something hot")
+        self.assertTrue(r.cards)
+        self.assertNotIn("**1.", r.reply_compact)
+        self.assertIn("**1.", r.reply)

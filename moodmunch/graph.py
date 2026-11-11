@@ -50,6 +50,7 @@ class GraphState(TypedDict, total=False):
     notes: List[str]
     trace: List[Dict[str, Any]]
     reply: str
+    reply_compact: str
     cards: List[Dict[str, Any]]
 
 
@@ -160,8 +161,8 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
         elif intent == "weather_query":
             outcome = "weather_report"
         view = {**state, "outcome": outcome, "data": data}
-        reply, cards = compose(view, session, cat, state.get("favorites", []), state.get("ratings", {}))
-        return {"outcome": outcome, "reply": reply, "cards": cards,
+        reply, cards, compact = compose(view, session, cat, state.get("favorites", []), state.get("ratings", {}))
+        return {"outcome": outcome, "reply": reply, "reply_compact": compact, "cards": cards,
                 "trace": _ev(state, "Respond", outcome or intent)}
 
     return {"dialogue": dialogue, "preference": preference, "weather": weather, "recommender": recommender,

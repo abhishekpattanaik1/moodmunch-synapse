@@ -62,7 +62,7 @@ def _weather_line(w: Optional[Weather], city: Optional[str]) -> str:
 
 
 def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], favorites: List[str],
-            ratings: Dict[str, int]) -> Tuple[str, List[Dict[str, Any]]]:
+            ratings: Dict[str, int]) -> Tuple[str, List[Dict[str, Any]], str]:
     intent = state.get("intent", "other")
     outcome = state.get("outcome", "")
     data = state.get("data") or {}
@@ -70,6 +70,7 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
     weather: Optional[Weather] = state.get("weather")
     cards: List[Dict[str, Any]] = []
     parts: List[str] = []
+    compact_parts: Optional[List[str]] = None
     if notes:
         parts.append("✔️ " + " · ".join(notes))
 
@@ -81,6 +82,7 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
                 else "I've updated your picks:" if state.get("rerecommend") else "Here's what I'd suggest:")
         wl = _weather_line(weather, session.ctx.city)
         parts.append((wl + "\n\n" if wl else "") + lead)
+        compact_parts = list(parts)
         lines = []
         for i, c in enumerate(cards, 1):
             lines.append(
@@ -89,7 +91,9 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         parts.append("\n\n".join(lines))
         tail = 'Say **"order the first one"**, **"add it to favorites"** or **"show me something else"**.'
         if not session.ctx.city:
-            tail += "\n\n💡 Tell me your city (e.g. *I'm in Delhi*) and I'll tailor picks to the weather."
+            tip = "💡 Tell me your city (e.g. *I'm in Delhi*) and I'll tailor picks to the weather."
+            tail += "\n\n" + tip
+            compact_parts.append(tip)
         parts.append(tail)
 
     elif outcome == "no_results":
@@ -167,4 +171,6 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
     else:
         parts.append("I'm not sure what you'd like — I can recommend meals, order them (simulated), and remember favorites.\n\n" + HELP)
 
-    return "\n\n".join(p for p in parts if p), cards
+    full = "\n\n".join(p for p in parts if p)
+    compact = "\n\n".join(p for p in (compact_parts or parts) if p)
+    return full, cards, compact

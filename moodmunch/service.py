@@ -55,7 +55,7 @@ class MoodMunch:
         self.db.add_traces(session.session_id, session.turn, trace)
         order = (out.get("data") or {}).get("order") if out.get("outcome") == "order_placed" else None
         return TurnResult(
-            reply=reply, cards=out.get("cards", []), outcome=out.get("outcome", ""),
+            reply=reply, reply_compact=out.get("reply_compact", reply), cards=out.get("cards", []), outcome=out.get("outcome", ""),
             intent=out.get("intent", ""), trace=trace, weather=out.get("weather"), order=order,
             latency_ms=int((time.time() - t0) * 1000),
         )
