@@ -1,0 +1,101 @@
+"""Recommender agent.
+
+Pipeline: (1) hard filters in code -> (2) deterministic ranking -> (3) optional
+LLM pick-and-explain over the *already safe* shortlist. The LLM can only
+re-order and word explanations; the Critic still verifies everything it says.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, Iterable, List, Optional, Sequence
+
+from ..filters import eligible_dishes, rank
+from ..llm import LLMClient, LLMError
+from ..schemas import Dish, UserContext, Weather
+
+NEED_LABEL = {
+    "hot_served": "something hot", "cold_served": "something cooling", "light": "light",
+    "healthy": "healthy", "comfort": "comforting", "spicy": "spicy", "filling": "filling",
+    "sweet": "sweet", "soup": "soupy", "snack": "a snack", "quick": "quick", "protein": "protein-rich",
+}
+TOP_K = 3
+SHORTLIST = 6
+
+
+def template_reason(dish: Dish, ctx: UserContext, weather: Optional[Weather], favorites: Iterable[str]) -> str:
+    parts: List[str] = []
+    if weather is not None and weather.known:
+        if weather.rainy and "rainy" in dish.weather_fit:
+            parts.append("a warm pick for the rainy weather")
+        elif weather.bucket == "hot" and "hot" in dish.weather_fit:
+            parts.append("light and refreshing in the heat")
+        elif weather.bucket == "cold" and "cold" in dish.weather_fit:
+            parts.append("warming for the cold")
+        elif weather.bucket == "mild" and "mild" in dish.weather_fit:
+            parts.append("well suited to today's mild weather")
+    matched = [NEED_LABEL[n] for n in ctx.needs if n in dish.tags and n in NEED_LABEL]
+    if matched:
+        parts.append("matches your wish for " + " and ".join(matched[:2]))
+    if dish.id in set(favorites):
+        parts.append("one of your favorites")
+    if not parts:
+        parts.append(dish.description.rstrip(".").lower() or "a solid choice")
+    text = ", ".join(parts)
+    return text[0].upper() + text[1:] + "."
+
+
+def deterministic_candidates(
+    catalog: Dict[str, Dish], ctx: UserContext, weather: Optional[Weather], favorites: Sequence[str],
+    ratings: Dict[str, int], exclude_ids: Iterable[str] = (), k: int = TOP_K,
+) -> List[Dict[str, Any]]:
+    excl = set(exclude_ids)
+    pool = [d for d in eligible_dishes(catalog, ctx, weather, ratings) if d.id not in excl]
+    ranked = rank(pool, ctx, weather, favorites, ratings)[:k]
+    return [{"id": d.id, "reason": template_reason(d, ctx, weather, favorites), "score": s}
+            for d, s in ranked]
+
+
+_SYSTEM = """You are the Recommender agent of MoodMunch. From the SHORTLIST of dishes (all already
+safe for this user) pick up to 3, best first, and give each a one-sentence reason (max 22 words) that
+connects the dish to the weather and the user's wishes. Only use facts present in the shortlist data.
+Never claim a dish is vegan, vegetarian, gluten-free, dairy-free or nut-free unless the data says so.
+Return ONLY JSON: {"picks": [{"id": "<dish id from shortlist>", "reason": "<sentence>"}]}"""
+
+
+def recommend(
+    catalog: Dict[str, Dish], ctx: UserContext, weather: Optional[Weather], favorites: Sequence[str],
+    ratings: Dict[str, int], llm: Optional[LLMClient], exclude_ids: Iterable[str] = (),
+    use_llm: bool = True,
+) -> Dict[str, Any]:
+    excl = set(exclude_ids)
+    pool = [d for d in eligible_dishes(catalog, ctx, weather, ratings) if d.id not in excl]
+    ranked = rank(pool, ctx, weather, favorites, ratings)
+    base = [{"id": d.id, "reason": template_reason(d, ctx, weather, favorites), "score": s}
+            for d, s in ranked[:TOP_K]]
+    info: Dict[str, Any] = {"pool_size": len(pool), "used_llm": False, "llm_error": None}
+    if not (use_llm and llm is not None and llm.enabled and len(ranked) > 1):
+        return {"candidates": base, **info}
+    shortlist = ranked[:SHORTLIST]
+    facts = [
+        {"id": d.id, "name": d.name, "cuisine": d.cuisine, "diet": d.diet, "price": d.price,
+         "spice": d.spice, "tags": d.tags, "good_for_weather": d.weather_fit, "calories": d.calories,
+         "protein_g": d.protein, "allergens": d.allergens}
+        for d, _ in shortlist
+    ]
+    user = (f"User wishes: {ctx.summary()}\nWeather: {weather.summary() if weather else 'unknown'}"
+            f"{' (raining)' if weather and weather.rainy else ''}\nSHORTLIST: {facts}")
+    try:
+        data = llm.complete_json(_SYSTEM, user, max_tokens=450, temperature=0.3)
+        picks = data.get("picks") or []
+        cands = [{"id": str(p.get("id")), "reason": str(p.get("reason", "")).strip() or "",
+                  "score": 0.0} for p in picks if isinstance(p, dict)][:TOP_K]
+        if cands:
+            by_id = {c["id"]: c for c in base}
+            for c in cands:  # fall back to our template text if the model gave no reason
+                if not c["reason"]:
+                    d = catalog.get(c["id"])
+                    c["reason"] = template_reason(d, ctx, weather, favorites) if d else ""
+            info["used_llm"] = True
+            return {"candidates": cands, **info}
+    except (LLMError, AttributeError, TypeError, ValueError) as exc:
+        info["llm_error"] = str(exc)[:200]
+    return {"candidates": base, **info}
