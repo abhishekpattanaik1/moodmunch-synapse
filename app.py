@@ -145,6 +145,11 @@ if page == PAGES[0]:
         if chips:
             st.markdown(chips, unsafe_allow_html=True)
 
+        if last >= 0 and msgs[last].get("cards"):
+            st.markdown(ui.section("Picked for you", "Moody's recommendations, based on your conversation"),
+                        unsafe_allow_html=True)
+            render_cards(msgs[last])
+
         # inspiration row: deterministic, weather-aware, respects every active filter
         favs, ratings = app.db.list_favorites(session.user_id), app.db.latest_ratings(session.user_id)
         picks = deterministic_candidates(app.catalog, session.ctx, weather, favs, ratings, k=6)
@@ -159,11 +164,6 @@ if page == PAGES[0]:
                         st.markdown(ui.inspiration_item(d), unsafe_allow_html=True)
                         if st.button(f"Order · ₹{d.price}", key=f"insp-{d.id}", use_container_width=True):
                             queue(f"order {d.name}")
-
-        if last >= 0 and msgs[last].get("cards"):
-            st.markdown(ui.section("Picked for you", "Moody's recommendations, based on your conversation"),
-                        unsafe_allow_html=True)
-            render_cards(msgs[last])
 
     with chat:
         if not chat_open:
@@ -226,8 +226,9 @@ if page == PAGES[0]:
                         if m["role"] == "user":
                             st.markdown(m["content"])
                             continue
-                        show_cards = bool(m.get("cards")) and i == last and m["compact"] != m["content"]
-                        st.markdown(m["compact"] if show_cards else m["content"])
+                        # Keep dish names, prices and reasons visible in the
+                        # conversation even when the cards are outside the panel.
+                        st.markdown(m["content"])
                         if i == last and session.pending_order:
                             d = app.catalog[session.pending_order["dish_id"]]
                             st.markdown(ui.order_summary(d, session.ctx.address, session.ctx.payment), unsafe_allow_html=True)

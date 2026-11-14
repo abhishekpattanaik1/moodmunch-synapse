@@ -122,7 +122,8 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
         attempt = state.get("revisions", 0)
         res = recommend(cat, session.ctx, state.get("weather"), state.get("favorites", []),
                         state.get("ratings", {}), llm, state.get("exclude_ids", []),
-                        use_llm=attempt < cfg.max_revisions)
+                        use_llm=attempt < cfg.max_revisions, message=state["message"],
+                        history=session.history)
         ids = [c["id"] for c in res["candidates"]]
         return {"candidates": res["candidates"],
                 "trace": _ev(state, "Recommender", f"attempt {attempt}: pool={res['pool_size']}, picks={ids}",
