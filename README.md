@@ -111,3 +111,22 @@ moodmunch/ui.py        CSS theme + HTML builders for the UI
 ## 6. What has and hasn't been verified
 Verified offline (rules-only mode, fixture weather, built-in graph runner): all 34 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
 **Not yet exercised against real services:** live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the live Streamlit app. (The UI components were rendered once in a static preview to check layout, but the CSS that restyles Streamlit's own widgets — the pill tabs and bordered cards — depends on your Streamlit version, so check it in the browser.) Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.
+
+## Secrets for development and Community Cloud
+
+For local development, put top-level settings in `.streamlit/secrets.toml`
+(which is ignored by Git):
+
+```toml
+LLM_PROVIDER = "openai"
+OPENAI_API_KEY = "your-key"
+WEATHER_MODE = "live"
+OPENWEATHER_API_KEY = "your-weather-key"
+```
+
+On Streamlit Community Cloud, paste those settings into the app's **Settings → Secrets**.
+The UI reads `st.secrets` in both environments. CLI and evaluation runs can also
+read the local secrets file directly. Each setting is resolved in this order:
+process environment, secrets, `.env`, then built-in defaults. Use each key once.
+Restart the app after changing secrets, since the application resource is cached.
+Python 3.11 or later is required for TOML support.

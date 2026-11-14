@@ -15,7 +15,7 @@ from .config import ROOT
 from .schemas import DIET_LABEL, Dish, UserContext, Weather
 
 ASSET_DIR = ROOT / "assets" / "dishes"
-BRAND_A, BRAND_B = "#FF5A5F", "#FF8A3D"
+BRAND_A, BRAND_B = "#D95D39", "#EA8754"
 
 EMOJI = {
     "dal_khichdi": "🍲", "paneer_tikka_bowl": "🍢", "hot_sour_soup_veg": "🍜", "masala_oats": "🥣",
@@ -26,8 +26,8 @@ EMOJI = {
     "minestrone_soup": "🥣", "pesto_pasta_salad": "🥗", "mango_lassi": "🥭",
 }
 CUISINE_GRADIENT = {
-    "Indian": ("#FFC371", "#FF5F6D"), "Chinese": ("#FF7E7E", "#C62E3E"),
-    "Italian": ("#A8E063", "#E8503A"), "Continental": ("#5EE7DF", "#2BA89B"),
+    "Indian": ("#FFE0A3", "#F6B279"), "Chinese": ("#FFD3D9", "#F19AA5"),
+    "Italian": ("#E0EAA4", "#AFD48B"), "Continental": ("#CBECE7", "#82CFC7"),
 }
 WEATHER_THEME = {  # (gradient a, gradient b, emoji, tagline)
     "rainy": ("#2C3E73", "#7B5EA7", "☔", "Rainy-day cravings, sorted"),
@@ -76,6 +76,33 @@ def circle(dish_id: str, cuisine: str, image: str = "", size: int = 120) -> str:
             f'<span style="font-size:{int(size * 0.5)}px">{EMOJI.get(dish_id, "🍽️")}</span></div>')
 
 
+@lru_cache(maxsize=2)
+def chef_launcher_style(compact: bool = False) -> str:
+    portrait = ROOT / "assets" / "agents" / "moody-chef.png"
+    uri = "data:image/png;base64," + base64.b64encode(portrait.read_bytes()).decode()
+    if compact:
+        return ("<style>.st-key-moody_launcher button {background: #FFFDF8; min-height: 42px;"
+                "padding: 8px 16px; border: 1px solid #E3DDCF; color: #46533F; border-radius: 12px;}"
+                "</style>")
+    return ("<style>.st-key-moody_launcher button {"
+            f"background: #fff1e8 url('{uri}') center 12px / auto 230px no-repeat;"
+            "min-height: 292px; width: 100%; padding-top: 252px; border: 2px solid #ffcfb8;"
+            "border-radius: 24px; color: #963d36; box-shadow: 0 6px 22px #ff5a5f20;}"
+            ".st-key-moody_launcher button:hover {border-color: #ff5a5f; background-color: #ffe5d6;}"
+            ".st-key-moody_launcher button:focus-visible {outline: 3px solid #ff5a5f; outline-offset: 3px;}"
+            "</style>")
+
+
+@lru_cache(maxsize=1)
+def agent_header() -> str:
+    portrait = ROOT / "assets" / "agents" / "moody-chef.png"
+    uri = "data:image/png;base64," + base64.b64encode(portrait.read_bytes()).decode()
+    return (f'<div class="mm-agent"><img src="{uri}" alt="Moody, your food companion">'
+            '<div><div class="mm-agent-kicker">YOUR FOOD COMPANION</div>'
+            '<h2>Chef Moody</h2><div class="mm-muted">A little mood. A little magic. A great meal.</div>'
+            '</div></div>')
+
+
 def veg_mark(diet: str) -> str:
     color = {"vegan": "#0F8A41", "vegetarian": "#0F8A41", "eggetarian": "#E0A100"}.get(diet, "#B3261E")
     return f'<span class="mm-veg" style="border-color:{color}"><i style="background:{color}"></i></span>'
@@ -89,7 +116,7 @@ def _diet_key(label: str) -> str:
 
 
 def inspiration_item(d: Dish) -> str:
-    return (f'<div class="mm-insp">{circle(d.id, d.cuisine, d.image, 118)}'
+    return (f'<div class="mm-insp mm-cuisine-{e(d.cuisine.lower())}">{circle(d.id, d.cuisine, d.image, 118)}'
             f'<div class="mm-insp-name">{veg_mark(d.diet)} {e(d.name)}</div>'
             f'<div class="mm-insp-sub">{e(d.cuisine)} · ₹{d.price}</div></div>')
 
@@ -154,8 +181,14 @@ def hero(w: Optional[Weather], city: Optional[str]) -> str:
         sub = "Say where you are and what you feel like — I'll handle the weather, your diet and your budget."
     return (f'<div class="mm-hero" style="background:linear-gradient(120deg,{a},{b})">'
             f'<div><div class="mm-hero-kicker">{e(tagline)}</div>'
-            f'<h1>What\'s your mood today?</h1><div class="mm-hero-sub">{sub}</div></div>'
-            f'<div class="mm-hero-emoji">{emoji}</div></div>')
+            f'<h1>A little mood.<br>A delicious match.</h1><div class="mm-hero-sub">{sub}</div></div>'
+            f'<div class="mm-hero-art" aria-hidden="true"><span class="mm-weather-float">{emoji}</span>'
+            '<div class="mm-plate">🥗</div><span class="mm-art-note">Made for your mood</span></div></div>')
+
+
+def discovery_note(dish_count: int, cuisine_count: int) -> str:
+    return (f'<div class="mm-discovery-note"><span>✦ {dish_count} dishes to discover</span>'
+            f'<span>↗ {cuisine_count} cuisines to explore</span><span>♡ Matched to your preferences</span></div>')
 
 
 def order_summary(d: Dish, address: Optional[str], payment: str) -> str:
@@ -178,7 +211,7 @@ def section(title: str, sub: str = "") -> str:
 
 
 def logo() -> str:
-    return '<div class="mm-logo">mood<span>munch</span> 🍜</div>'
+    return '<div class="mm-logo">mood<span>munch</span><div class="mm-brand-sub">GOOD FOOD. YOUR WAY.</div></div>'
 
 
 CSS = f"""
@@ -187,7 +220,7 @@ CSS = f"""
 html, body, [class*="css"], .stApp {{ font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif; }}
 .stApp {{ background: #FFFFFF; color: #1C1C1C; }}
 header[data-testid="stHeader"], footer, #MainMenu, [data-testid="stSidebar"], [data-testid="collapsedControl"] {{ display: none !important; }}
-.block-container {{ max-width: 1180px; padding: 1.1rem 1.5rem 6rem; }}
+.block-container {{ max-width: 1480px; padding: 1.1rem 1.5rem 6rem; }}
 
 /* ---- top bar ---- */
 .mm-logo {{ font-size: 1.9rem; font-weight: 800; letter-spacing: -1px; color: #1C1C1C; line-height: 1.1; padding-top: 4px; }}
@@ -266,9 +299,135 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover {{ box-shadow: 0 14px 34px
 .mm-status {{ display: block; background: #E8F7EE; color: #0F8A41; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; margin-top: 4px; }}
 
 /* ---- chat ---- */
+.mm-agent {{ display: flex; align-items: center; gap: 16px; padding: 8px 0 18px; border-bottom: 1px solid #FFE2D6; margin-bottom: 8px; }}
+.mm-agent img {{ width: 84px; height: 84px; object-fit: cover; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 4px 18px rgba(255,90,95,.2); }}
+.mm-agent h2 {{ margin: 0; padding: 0; font-size: 1.65rem; color: #AC3D45; }}
+.mm-agent-kicker {{ font-size: .65rem; font-weight: 700; letter-spacing: 1.4px; color: #A85B49; }}
 div[data-testid="stChatMessage"] {{ border-radius: 20px; padding: 14px 18px; margin-bottom: 10px; background: #FAFAFA; border: 1px solid #F1F1F1; }}
 div[data-testid="stChatInput"] {{ border-radius: 999px; }}
 div[data-testid="stChatInput"] textarea {{ font-family: 'Poppins', sans-serif; }}
 div[data-testid="stExpander"] {{ border-radius: 14px; border-color: #EEE; }}
+/* Message content must not inherit light text from a dark Streamlit theme. */
+div[data-testid="stChatMessage"] {{
+    background-color: #F4F3EA !important;
+    color: #29392E !important;
+}}
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"],
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] :is(p, span, strong, em, li, h1, h2, h3, h4, blockquote),
+div[data-testid="stChatMessage"] summary,
+div[data-testid="stChatMessage"] summary p {{
+    color: #29392E !important;
+    -webkit-text-fill-color: #29392E !important;
+}}
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] a {{ color: #984024 !important; }}
+div[data-testid="stChatMessage"] code {{ background: #E5E8DA !important; color: #29392E !important; }}
+div[data-testid="stChatMessage"] [data-testid="stExpander"] {{ background: #FFFDF8 !important; }}
+/* Explicit input colors keep the cream UI readable in either browser theme. */
+div[data-testid="stTextInput"] input,
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stChatInput"] textarea {{
+    background-color: #FFFDF8 !important;
+    color: #29392E !important;
+    -webkit-text-fill-color: #29392E !important;
+    caret-color: #29392E !important;
+    color-scheme: light;
+}}
+div[data-testid="stTextInput"] [data-baseweb="input"],
+div[data-testid="stTextInput"] [data-baseweb="base-input"],
+div[data-testid="stTextArea"] [data-baseweb="textarea"],
+div[data-testid="stChatInput"] {{ background-color: #FFFDF8 !important; }}
+div[data-testid="stTextInput"] input::placeholder,
+div[data-testid="stTextArea"] textarea::placeholder,
+div[data-testid="stChatInput"] textarea::placeholder {{
+    color: #6D7165 !important;
+    -webkit-text-fill-color: #6D7165 !important;
+    opacity: 1;
+}}
+div[data-testid="stTextInput"] label,
+div[data-testid="stTextArea"] label {{ color: #29392E !important; }}
+/* Warm editorial theme */
+.stApp {{ background: #FAF7F0; color: #29392E; }}
+.block-container {{ max-width: 1440px; padding-top: 1.8rem; }}
+h1, h2, h3 {{ color: #29392E; }}
+.mm-logo {{ color: #29392E; font-size: 2rem; }}
+.mm-brand-sub {{ font-size: .58rem; font-weight: 600; letter-spacing: 2.2px; margin: 7px 0 14px; color: #7A806F; }}
+.mm-wchip {{ background: #EDF0E4; border-color: #DCE2CE; color: #4D6041; }}
+.mm-wchip-off {{ background: #F0EDE5; color: #6D7165; border-color: #E2DDD1; }}
+div[data-testid="stRadio"] div[role="radiogroup"] {{ border-color: #E3DFD3; padding: 12px 0 18px; gap: 10px; }}
+div[data-testid="stRadio"] div[role="radiogroup"] > label {{ background: transparent; border-radius: 12px; padding: 9px 16px; }}
+div[data-testid="stRadio"] div[role="radiogroup"] > label:hover {{ background: #F0E9DD; }}
+div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {{ background: linear-gradient(100deg,#526B9B,#735A95); box-shadow: none; }}
+.mm-hero {{ background: #EAEEDC !important; color: #304B3C; padding: 38px; box-shadow: none; border-radius: 26px; border: 1px solid #D8E6BC; margin-bottom: 22px; min-height: 245px; }}
+.mm-hero h1 {{ font-family: Georgia, serif; color: #293F31; font-size: clamp(2rem, 3.8vw, 3.6rem); font-weight: 500; line-height: 1.08; letter-spacing: -1.5px; margin: 14px 0; }}
+.mm-hero-kicker {{ color: #66774B; font-size: .67rem; letter-spacing: 2px; }}
+.mm-hero-sub {{ color: #5C6A52; font-size: .88rem; max-width: 480px; line-height: 1.65; }}
+.mm-hero-emoji {{ font-size: 4.5rem; filter: none; padding-left: 15px; }}
+.mm-section {{ margin: 28px 0 16px; }}
+.mm-section h2 {{ font-family: Georgia, serif; color: #293F31; font-size: 1.7rem; font-weight: 500; }}
+.mm-muted {{ color: #777D70; line-height: 1.6; }}
+.mm-circle {{ box-shadow: 0 5px 16px #314b3c14; border: 5px solid #fffdf8; }}
+.mm-insp {{ padding: 16px 8px; background: #FFFDF8; border: 1px solid #EAE5DA; border-radius: 20px; margin-bottom: 5px; }}
+.mm-insp-name {{ color: #344638; }}
+.mm-card {{ background: #FFFDF8; }}
+.mm-card-hero {{ height: 170px; }}
+.mm-card-title {{ color: #293F31; }}
+.mm-pills span {{ background: #F1F0E7; color: #606A57; }}
+.mm-chip {{ background: #EFF1E4; color: #4B603D; border-color: #DDE4CD; }}
+.stButton > button {{ background: #FFFDF8; border-color: #E3DDCF; color: #46533F; box-shadow: none; border-radius: 12px; min-height: 42px; }}
+.stButton > button:hover {{ background: #F7EDE1; color: #AE4B2D; border-color: #DCA486; }}
+.stButton > button[kind="primary"] {{ background: #D95D39; box-shadow: none; color: white; }}
+div[data-testid="stVerticalBlockBorderWrapper"] {{ background: #FFFDF8; border-color: #E7E1D5 !important; box-shadow: 0 6px 22px #304b3c06; }}
+div[data-testid="stChatMessage"] {{ background: #F4F3EA; border: none; border-radius: 16px; }}
+.mm-agent h2 {{ font-family: Georgia, serif; color: #304B3C; font-weight: 500; }}
+.mm-agent-kicker {{ color: #8A7053; }}
+.mm-order {{ background: #F4EFE3; border-color: #E6DCC8; }}
+@media (max-width: 700px) {{
+  .block-container {{ padding: 1rem .8rem 3rem; }}
+  .mm-hero {{ padding: 24px; min-height: 210px; }}
+  .mm-hero-emoji {{ font-size: 3rem; }}
+  .mm-hero h1 {{ font-size: 2.2rem; }}
+  .mm-circle {{ max-width: 100%; }}
+}}
+/* Finishing details */
+.stApp {{ background: radial-gradient(ellipse at top right, #FFE3D6 0, transparent 48%), radial-gradient(ellipse at bottom left, #E4E6FB 0, transparent 42%), #FFF9F2; }}
+.block-container {{ padding-top: 2rem; }}
+.mm-hero {{ position: relative; background: linear-gradient(115deg,#DFF0CE 0%,#F4EEC9 55%,#FFD9C5 100%) !important; padding: 42px; gap: 20px; }}
+.mm-hero h1 {{ font-size: clamp(2.2rem,3.8vw,3.8rem); }}
+.mm-hero-kicker {{ display: inline-block; border: 1px solid #C9D5B3; border-radius: 999px; padding: 6px 12px; background: #ffffff60; }}
+.mm-hero-art {{ flex: 0 0 190px; position: relative; text-align: center; padding: 20px 0; }}
+.mm-plate {{ display: flex; align-items: center; justify-content: center; width: 180px; height: 180px; font-size: 6rem; border: 12px solid #FFFDF4; border-radius: 50%; background: #FFF0CC; box-shadow: 0 16px 35px #344b3020, inset 0 0 0 2px #E7E4D6; transform: rotate(-12deg); }}
+.mm-weather-float {{ position: absolute; right: 0; top: 0; font-size: 2.4rem; z-index: 1; }}
+.mm-art-note {{ display: inline-block; background: #FFFDF8; color: #4A6041; border-radius: 999px; padding: 7px 15px; font-size: .72rem; margin-top: 10px; box-shadow: 0 4px 16px #344b3010; }}
+.mm-discovery-note {{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 3px 6px 18px; border-bottom: 1px solid #E7E1D5; font-size: .75rem; color: #69765E; }}
+.mm-insp {{ padding: 22px 12px 16px; box-shadow: 0 4px 18px #304b3c04; transition: transform .2s, box-shadow .2s; }}
+.mm-insp:hover {{ transform: translateY(-4px); box-shadow: 0 12px 28px #304b3c12; }}
+.mm-insp-name {{ font-size: .94rem; min-height: 2.5em; display: flex; align-items: center; justify-content: center; gap: 4px; }}
+.mm-insp-sub {{ font-size: .77rem; color: #78806E; }}
+.mm-circle {{ border-width: 6px; box-shadow: 0 8px 18px #304b3c14; }}
+.mm-card-body {{ padding: 16px 8px 10px; }}
+.mm-card-hero span {{ filter: drop-shadow(0 5px 8px #304b3c18); }}
+.mm-price {{ color: #304B3C; padding: 6px 14px; }}
+div[data-testid="stForm"] {{ border: 1px solid #E9E3D7; border-radius: 18px; padding: 18px; background: #FFFEFA; }}
+div[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+div[data-testid="stNumberInput"] [data-baseweb="input"] {{ border-radius: 12px; background: #F8F6EF; color: #29392E; border-color: #E4DFD2; }}
+.st-key-meal_choices label p {{ font-size: .8rem; font-weight: 600; color: #45543D; }}
+.mm-agent {{ border-color: #DED7ED; background: linear-gradient(115deg,#F0EAF9,#FFF0E2); border-radius: 18px; padding: 14px; }}
+.mm-agent img {{ box-shadow: 0 4px 16px #304b3c16; }}
+/* Small color accents, with dark text on every pastel surface. */
+.mm-insp.mm-cuisine-indian {{ background: linear-gradient(150deg,#FFF4DF,#FFFDF8); border-color: #F1D8AA; }}
+.mm-insp.mm-cuisine-chinese {{ background: linear-gradient(150deg,#FFECEF,#FFFDF8); border-color: #F0CAD3; }}
+.mm-insp.mm-cuisine-italian {{ background: linear-gradient(150deg,#F0F6DC,#FFFDF8); border-color: #D6E3B7; }}
+.mm-insp.mm-cuisine-continental {{ background: linear-gradient(150deg,#E5F5F2,#FFFDF8); border-color: #BFDFD8; }}
+[class*="st-key-mood-"] button {{ background: linear-gradient(110deg,#F1E9FA,#FFF0E3); border-color: #DDCDED; color: #59416B; }}
+[class*="st-key-mood-"] button:hover {{ background: #E9DFF6; border-color: #AC8BC8; color: #49335C; }}
+.mm-discovery-note span {{ border-radius: 999px; padding: 7px 12px; background: #EAF2E0; color: #445D33; }}
+.mm-discovery-note span:nth-child(2) {{ background: #F0E9F9; color: #644B7F; }}
+.mm-discovery-note span:nth-child(3) {{ background: #FFE8DF; color: #894735; }}
+.mm-pills span:nth-child(2n) {{ background: #F1E9F8; color: #654B79; }}
+.mm-pills span:nth-child(2n+1) {{ background: #EAF2DF; color: #4C6539; }}
+.mm-art-note {{ background: #FFF0E2; color: #834C30; }}
+@media (prefers-reduced-motion: reduce) {{ * {{ transition: none !important; }} }}
+@media (max-width: 900px) {{ .mm-hero-art {{ flex-basis: 125px; }} .mm-plate {{ width: 120px; height: 120px; font-size: 4rem; border-width: 8px; }} }}
+@media (max-width: 600px) {{ .mm-hero-art {{ display: none; }} .mm-discovery-note {{ font-size: .7rem; }} .mm-hero {{ padding: 25px; }} }}
 </style>
 """

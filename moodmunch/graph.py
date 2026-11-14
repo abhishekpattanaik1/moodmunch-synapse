@@ -93,9 +93,12 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             session.ctx = new_ctx
         favorites, ratings = db.list_favorites(session.user_id), db.latest_ratings(session.user_id)
         if session.pending_order:  # constraints may have changed under a pending order
-            dish = cat[session.pending_order["dish_id"]]
-            blocked = order_agent.blocking_violations(dish, session.ctx)
-            if blocked:
+            dish = cat.get(session.pending_order["dish_id"])
+            blocked = order_agent.blocking_violations(dish, session.ctx) if dish else []
+            if dish is None:
+                session.pending_order = None
+                notes.append("I cancelled the pending order because the dish is no longer available.")
+            elif blocked:
                 session.pending_order = None
                 notes.append(f"I cancelled the pending order for {dish.name}: it " + "; ".join(v.detail for v in blocked))
         if intent == "more":
@@ -137,8 +140,19 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             verdict.action = "fallback"
             cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
                                              state.get("favorites", []), state.get("ratings", {}))
+            fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
+                                                   state.get("ratings"))
+            if not fallback_verdict.ok:
+                # Catalog descriptions can contain unsupported claims too. Use a
+                # factual explanation, then verify the replacement independently.
+                cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
+                fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
+                                                       state.get("ratings"))
+                if not fallback_verdict.ok:
+                    cands = []
             return {"verdict": verdict, "candidates": cands,
-                    "trace": _ev(state, "Critic", "rejected -> deterministic fallback", issues=verdict.issues)}
+                    "trace": _ev(state, "Critic", "rejected -> deterministic fallback", issues=verdict.issues,
+                                 fallback_issues=fallback_verdict.issues)}
         verdict.action = "revise"
         return {"verdict": verdict, "revisions": revisions + 1,
                 "exclude_ids": list(dict.fromkeys(state.get("exclude_ids", []) + verdict.flagged_ids)),

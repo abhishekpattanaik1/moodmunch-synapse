@@ -1,18 +1,11 @@
 """MoodMunch - Streamlit UI.   Run:  streamlit run app.py"""
-import os
 import time
 
 import streamlit as st
 
-# Streamlit Cloud: copy Secrets into the environment BEFORE importing the app config.
-try:
-    for _k, _v in dict(st.secrets).items():
-        if isinstance(_v, (str, int, float)):
-            os.environ.setdefault(_k, str(_v))
-except Exception:  # no secrets file locally
-    pass
-
 from moodmunch import ui  # noqa: E402
+from moodmunch.config import get_settings  # noqa: E402
+from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
 from moodmunch.filters import KNOWN_ALLERGENS  # noqa: E402
 from moodmunch.service import MoodMunch  # noqa: E402
@@ -25,11 +18,28 @@ PAGES = ["🍴 Discover", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences
 DIET_OPTIONS = {"No restriction": None, "Vegan": "vegan", "Vegetarian": "vegetarian",
                 "Vegetarian + eggs": "eggetarian", "Non-veg": "non_veg"}
 SPICE_LEVELS = ["None", "Mild", "Medium", "Hot"]
+CITY_OPTIONS = ["Bengaluru", "Bhubaneswar", "Chennai", "Delhi", "Hyderabad", "Jaipur",
+                "Kolkata", "Lucknow", "Mumbai", "Pune", "Shimla", "Other city"]
+MOOD_OPTIONS = {
+    "Comfort me": ("comfort", "comfort food"),
+    "Keep it healthy": ("healthy", "something healthy"),
+    "Something light": ("light", "something light"),
+    "Feeling hungry": ("filling", "something filling"),
+    "Spice it up": ("spicy", "something spicy"),
+    "Sweet craving": ("sweet", "something sweet"),
+    "Cool me down": ("cold_served", "something cooling"),
+    "Warm me up": ("hot_served", "something hot"),
+}
+
 
 
 @st.cache_resource(show_spinner=False)
 def get_app() -> MoodMunch:
-    return MoodMunch()
+    try:
+        secrets = dict(st.secrets)
+    except StreamlitSecretNotFoundError:
+        secrets = {}
+    return MoodMunch(settings=get_settings(secrets))
 
 
 app = get_app()
@@ -55,6 +65,7 @@ def current_weather():
 
 
 def queue(text: str) -> None:
+    st.session_state.chat_open = True
     st.session_state.queued = text
     st.rerun()
 
@@ -115,67 +126,128 @@ if page == PAGES[0]:
     if st.session_state.get("celebrate"):
         st.toast(f"Order {st.session_state.pop('celebrate')} placed (simulated) 🎉", icon="✅")
         st.balloons()
-    st.markdown(ui.hero(weather, session.ctx.city), unsafe_allow_html=True)
-
-    # one-tap mood / filter pills: they go through the same agent pipeline as typed messages
-    pill_cols = st.columns(len(ui.QUICK_MOODS))
-    for col, (label, text) in zip(pill_cols, ui.QUICK_MOODS):
-        if col.button(label, key=f"mood-{label}", use_container_width=True):
-            queue(text)
-    chips = ui.filter_chips(session.ctx)
-    if chips:
-        st.markdown(chips, unsafe_allow_html=True)
-
-    # inspiration row: deterministic, weather-aware, respects every active filter
-    favs, ratings = app.db.list_favorites(session.user_id), app.db.latest_ratings(session.user_id)
-    picks = deterministic_candidates(app.catalog, session.ctx, weather, favs, ratings, k=6)
-    if picks:
-        title = "Inspired by today's weather" if weather is not None and weather.known else "Popular right now"
-        st.markdown(ui.section(title, "Tap a dish to start an order · everything respects your filters"),
-                    unsafe_allow_html=True)
-        cols = st.columns(len(picks))
-        for col, p in zip(cols, picks):
-            d = app.catalog[p["id"]]
-            with col:
-                st.markdown(ui.inspiration_item(d), unsafe_allow_html=True)
-                if st.button(f"Order · ₹{d.price}", key=f"insp-{d.id}", use_container_width=True):
-                    queue(f"order {d.name}")
-
-    st.markdown(ui.section("Chat with MoodMunch"), unsafe_allow_html=True)
-    prompt = st.chat_input("e.g. I'm in Delhi, it's raining and I want something hot and healthy under ₹300")
-    if st.session_state.queued:
-        prompt, st.session_state.queued = st.session_state.queued, None
-    if prompt:
-        send(prompt)
-        st.rerun()
-
+    chat_open = st.session_state.get("chat_open", False)
+    browse, chat = st.columns([1.65, 1] if chat_open else [4, 1], gap="large")
     msgs = st.session_state.messages
-    if not msgs:
-        with st.chat_message("assistant", avatar="🍜"):
-            st.markdown("Hi! I'm **MoodMunch**. Tell me your city and what you're in the mood for — "
-                        "or tap one of the mood pills above.")
     last = max((i for i, m in enumerate(msgs) if m["role"] == "assistant"), default=-1)
-    for i, m in enumerate(msgs):
-        with st.chat_message(m["role"], avatar="🍜" if m["role"] == "assistant" else "🙂"):
-            if m["role"] == "user":
-                st.markdown(m["content"])
-                continue
-            show_cards = bool(m.get("cards")) and i == last and m["compact"] != m["content"]
-            st.markdown(m["compact"] if show_cards else m["content"])
-            if show_cards:
-                render_cards(m)
-            if i == last and session.pending_order:
-                d = app.catalog[session.pending_order["dish_id"]]
-                st.markdown(ui.order_summary(d, session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
-                b1, b2, _ = st.columns([1.4, 1, 4])
-                if b1.button("✅ Confirm order", key=f"yes{m['turn']}", type="primary", use_container_width=True):
-                    queue("yes")
-                if b2.button("✖ Cancel", key=f"no{m['turn']}", use_container_width=True):
-                    queue("no")
-            if m.get("trace"):
-                with st.expander("How I decided · agent trace"):
-                    for t in m["trace"]:
-                        st.markdown(f"**{t['agent']}** — {t['summary']}")
+    with browse:
+        st.markdown(ui.hero(weather, session.ctx.city), unsafe_allow_html=True)
+        st.markdown(ui.discovery_note(len(app.catalog), len({d.cuisine for d in app.catalog.values()})),
+                    unsafe_allow_html=True)
+
+        # one-tap mood / filter pills: they go through the same agent pipeline as typed messages
+        st.markdown(ui.section("What are you craving?", "Pick a mood. Chef Moody will take it from here."), unsafe_allow_html=True)
+        for start in range(0, len(ui.QUICK_MOODS), 3):
+            for col, (label, text) in zip(st.columns(3), ui.QUICK_MOODS[start:start + 3]):
+                if col.button(label, key=f"mood-{label}", use_container_width=True):
+                    queue(text)
+        chips = ui.filter_chips(session.ctx)
+        if chips:
+            st.markdown(chips, unsafe_allow_html=True)
+
+        # inspiration row: deterministic, weather-aware, respects every active filter
+        favs, ratings = app.db.list_favorites(session.user_id), app.db.latest_ratings(session.user_id)
+        picks = deterministic_candidates(app.catalog, session.ctx, weather, favs, ratings, k=6)
+        if picks:
+            title = "Inspired by today's weather" if weather is not None and weather.known else "Popular right now"
+            st.markdown(ui.section(title, "Tap a dish to start an order · everything respects your filters"),
+                        unsafe_allow_html=True)
+            for start in range(0, len(picks), 3):
+                for col, p in zip(st.columns(3), picks[start:start + 3]):
+                    d = app.catalog[p["id"]]
+                    with col:
+                        st.markdown(ui.inspiration_item(d), unsafe_allow_html=True)
+                        if st.button(f"Order · ₹{d.price}", key=f"insp-{d.id}", use_container_width=True):
+                            queue(f"order {d.name}")
+
+        if last >= 0 and msgs[last].get("cards"):
+            st.markdown(ui.section("Picked for you", "Moody's recommendations, based on your conversation"),
+                        unsafe_allow_html=True)
+            render_cards(msgs[last])
+
+    with chat:
+        if not chat_open:
+            st.markdown(ui.section("Meet your chef", "A good meal starts with a little conversation."), unsafe_allow_html=True)
+        st.markdown(ui.chef_launcher_style(compact=chat_open), unsafe_allow_html=True)
+        if st.button("Close chat" if chat_open else "Chat with Chef Moody",
+                     key="moody_launcher", help="Open or close your conversation with Chef Moody",
+                     use_container_width=True):
+            st.session_state.chat_open = not chat_open
+            st.rerun()
+    if chat_open:
+        with chat, st.container(border=True):
+            portrait = str(ui.ROOT / "assets" / "agents" / "moody-chef.png")
+            st.markdown(ui.agent_header(), unsafe_allow_html=True)
+            guided_prompt = None
+            with st.expander("Find a meal · choose your mood", expanded=not msgs):
+                st.caption("Choose below. I'll check your city's weather automatically.")
+                with st.form("meal_choices"):
+                    cities = list(CITY_OPTIONS)
+                    if session.ctx.city and session.ctx.city not in cities:
+                        cities.insert(0, session.ctx.city)
+                    selected_city = st.selectbox(
+                        "Your city", cities, index=cities.index(session.ctx.city) if session.ctx.city in cities else None,
+                        placeholder="Select your city", key="meal_city",
+                    )
+                    other_city = st.text_input("Other city (optional)", key="meal_other_city",
+                                               help="Choose Other city above and type the city here.")
+                    mood = st.selectbox("How are you feeling?", list(MOOD_OPTIONS), key="meal_mood")
+                    food = st.selectbox("Kind of food", list(DIET_OPTIONS),
+                                        index=list(DIET_OPTIONS.values()).index(session.ctx.diet), key="meal_food")
+                    cuisines = ["Any cuisine"] + sorted({d.cuisine for d in app.catalog.values()})
+                    cuisine = st.selectbox("Cuisine", cuisines,
+                                           index=cuisines.index(session.ctx.cuisines[0]) if len(session.ctx.cuisines) == 1 and session.ctx.cuisines[0] in cuisines else 0,
+                                           key="meal_cuisine")
+                    budget = st.number_input("Amount per dish (₹)", min_value=1,
+                                             value=session.ctx.budget if session.ctx.budget is not None else 300,
+                                             step=50, key="meal_budget")
+                    find_meal = st.form_submit_button("Find my meal", type="primary", use_container_width=True)
+                if find_meal:
+                    chosen_city = other_city.strip().title() if selected_city == "Other city" else selected_city
+                    if not chosen_city:
+                        st.warning("Please select your city, or enter it under Other city.")
+                    else:
+                        # These explicit form choices are structured constraints;
+                        # they do not depend on the dialogue parser extracting them.
+                        ctx = session.ctx.copy()
+                        ctx.city, ctx.diet, ctx.budget = chosen_city, DIET_OPTIONS[food], int(budget)
+                        ctx.cuisines = [] if cuisine == "Any cuisine" else [cuisine]
+                        ctx.needs = [MOOD_OPTIONS[mood][0]]
+                        session.ctx = ctx
+                        guided_prompt = (f"Suggest {MOOD_OPTIONS[mood][1]} in {chosen_city}. "
+                                         f"Food preference: {food}. Cuisine: {cuisine}. Budget under ₹{int(budget)}.")
+            with st.container(height=340, border=False):
+                if not msgs:
+                    with st.chat_message("assistant", avatar=portrait):
+                        st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
+                                    "Choose your city, mood, food, and budget above — I'll check the weather and find your next meal.")
+                for i, m in enumerate(msgs):
+                    with st.chat_message(m["role"], avatar=portrait if m["role"] == "assistant" else "🙂"):
+                        if m["role"] == "user":
+                            st.markdown(m["content"])
+                            continue
+                        show_cards = bool(m.get("cards")) and i == last and m["compact"] != m["content"]
+                        st.markdown(m["compact"] if show_cards else m["content"])
+                        if i == last and session.pending_order:
+                            d = app.catalog[session.pending_order["dish_id"]]
+                            st.markdown(ui.order_summary(d, session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
+                            b1, b2 = st.columns([1.5, 1])
+                            if b1.button("✅ Confirm order", key=f"yes{m['turn']}", type="primary", use_container_width=True):
+                                queue("yes")
+                            if b2.button("✖ Cancel", key=f"no{m['turn']}", use_container_width=True):
+                                queue("no")
+            with st.form("moody_message_form", clear_on_submit=True):
+                message = st.text_input(
+                    "Anything else? Message Chef Moody", key="moody_message",
+                    placeholder="e.g. less spicy, show more, or order the first one",
+                )
+                submitted = st.form_submit_button("Send message", type="primary", use_container_width=True)
+            prompt = guided_prompt or (message.strip() if submitted else None)
+            if st.session_state.queued:
+                prompt, st.session_state.queued = st.session_state.queued, None
+            if prompt:
+                send(prompt)
+                st.rerun()
 
 # ---------------------------------------------------------------- Favorites
 elif page == PAGES[1]:

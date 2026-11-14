@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from collections.abc import Mapping
 from typing import Any, Dict, List, Optional, Sequence
 
 from ..filters import eligible_dishes, violations
@@ -16,10 +17,14 @@ from ..schemas import Dish, UserContext, Weather
 _CLAIMS = [
     (r"\bvegan\b", lambda d: d.diet == "vegan", "vegan"),
     (r"(?<!non[- ])\bvegetarian\b", lambda d: d.diet in ("vegan", "vegetarian"), "vegetarian"),
-    (r"gluten[- ]free", lambda d: "gluten" not in d.allergens, "gluten-free"),
-    (r"(dairy|lactose)[- ]free", lambda d: "dairy" not in d.allergens, "dairy-free"),
+    (r"\bgluten[- ]free\b", lambda d: "gluten" not in d.allergens, "gluten-free"),
+    (r"\b(dairy|lactose)[- ]free\b", lambda d: "dairy" not in d.allergens, "dairy-free"),
     (r"\b(peanut|nut)[- ]free", lambda d: not ({"peanut", "tree_nut"} & set(d.allergens)), "nut-free"),
-    (r"egg[- ]free", lambda d: "egg" not in d.allergens, "egg-free"),
+    (r"\begg[- ]free\b", lambda d: "egg" not in d.allergens, "egg-free"),
+    *[(rf"\b{label}[- ]free\b", lambda d, a=allergen: a not in d.allergens, f"{label}-free")
+      for label, allergen in (("soy", "soy"), ("sesame", "sesame"), ("fish", "fish"),
+                              ("shellfish", "shellfish"))],
+    (r"\ballergen[- ]free\b", lambda d: not d.allergens, "allergen-free"),
 ]
 
 
@@ -52,8 +57,18 @@ def review(
             flagged.append(dish_id)
 
     seen = set()
-    for c in candidates:
+    for index, c in enumerate(candidates):
+        if not isinstance(c, Mapping):
+            flag(f"item:{index}", "malformed_candidate", "pick must be an object")
+            continue
         did = c.get("id")
+        if not isinstance(did, str) or not did.strip():
+            flag(f"item:{index}", "invalid_id", "dish id must be a non-empty string")
+            continue
+        reason = c.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            flag(did, "invalid_reason", "explanation must be a non-empty string")
+            reason = ""
         if did in seen:
             flag(did, "duplicate", "dish listed twice")
             continue
@@ -70,7 +85,7 @@ def review(
             else:
                 flag(did, "weather_mismatch", f"{dish.name} clashes with the current weather")
             continue
-        for label in check_claims(c.get("reason", ""), dish):
+        for label in check_claims(reason, dish):
             flag(did, "false_claim", f"explanation says {label} but {dish.name} is not")
     if len(candidates) > 3:
         issues.append({"dish_id": "-", "code": "too_many", "detail": "more than 3 picks"})
