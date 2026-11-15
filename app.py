@@ -14,7 +14,7 @@ st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜
                    initial_sidebar_state="collapsed")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
-PAGES = ["🍴 Discover", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences", "🌤️ Weather", "ℹ️ About"]
+PAGES = ["🍴 Discover", "📖 Menu", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences", "🌤️ Weather", "ℹ️ About"]
 DIET_OPTIONS = {"No restriction": None, "Vegan": "vegan", "Vegetarian": "vegetarian",
                 "Vegetarian + eggs": "eggetarian", "Non-veg": "non_veg"}
 SPICE_LEVELS = ["None", "Mild", "Medium", "Hot"]
@@ -106,7 +106,9 @@ with c_new:
         st.session_state.messages = []
         st.rerun()
 
-page = st.radio("Navigate", PAGES, horizontal=True, label_visibility="collapsed")
+if st.session_state.get("nav_to"):  # set by buttons on other pages; must happen before the radio is created
+    st.session_state.page = st.session_state.pop("nav_to")
+page = st.radio("Navigate", PAGES, horizontal=True, label_visibility="collapsed", key="page")
 
 
 # ---------------------------------------------------------------- Discover
@@ -141,6 +143,12 @@ if page == PAGES[0]:
             for col, (label, text) in zip(st.columns(3), ui.QUICK_MOODS[start:start + 3]):
                 if col.button(label, key=f"mood-{label}", use_container_width=True):
                     queue(text)
+        with st.expander("Explore cuisines"):
+            cuisines = sorted({d.cuisine for d in app.catalog.values()})
+            for start in range(0, len(cuisines), 3):
+                for col, cuisine in zip(st.columns(3), cuisines[start:start + 3]):
+                    if col.button(cuisine, key=f"cu-{cuisine}", use_container_width=True):
+                        queue(f"I want {cuisine} food")
         chips = ui.filter_chips(session.ctx)
         if chips:
             st.markdown(chips, unsafe_allow_html=True)
@@ -250,8 +258,36 @@ if page == PAGES[0]:
                 send(prompt)
                 st.rerun()
 
-# ---------------------------------------------------------------- Favorites
+# ---------------------------------------------------------------- Menu
 elif page == PAGES[1]:
+    from moodmunch.filters import eligible_dishes
+    st.markdown(ui.section("Full menu", f"{len(app.catalog)} dishes · only dishes that fit your saved filters are shown"),
+                unsafe_allow_html=True)
+    all_cuisines = sorted({d.cuisine for d in app.catalog.values()})
+    pick = st.multiselect("Cuisine", all_cuisines, default=[], placeholder="All cuisines")
+    ratings_now = app.db.latest_ratings(session.user_id)
+    menu_ctx = session.ctx.copy()
+    menu_ctx.cuisines, menu_ctx.excluded_ids = [], []  # browsing ignores chat-only picks
+    safe = [d for d in eligible_dishes(app.catalog, menu_ctx, None, ratings_now)
+            if not pick or d.cuisine in pick]
+    safe.sort(key=lambda d: (d.cuisine, d.price))
+    hidden = len(app.catalog) - len(eligible_dishes(app.catalog, menu_ctx, None, ratings_now))
+    if hidden:
+        st.caption(f"{hidden} dishes hidden because of your diet / allergy / budget settings.")
+    for start in range(0, len(safe), 4):
+        cols = st.columns(4)
+        for col, d in zip(cols, safe[start:start + 4]):
+            card = {"id": d.id, "name": d.name, "price": d.price, "cuisine": d.cuisine,
+                    "diet": ui.DIET_LABEL[d.diet], "spice": d.spice, "calories": d.calories,
+                    "protein": d.protein, "reason": d.description, "favorite": False}
+            with col, st.container(border=True):
+                st.markdown(ui.dish_card(card, d.image), unsafe_allow_html=True)
+                if st.button("🛒 Order", key=f"menu-{d.id}", use_container_width=True):
+                    st.session_state.nav_to = PAGES[0]
+                    queue(f"order {d.name}")
+
+# ---------------------------------------------------------------- Favorites
+elif page == PAGES[2]:
     st.markdown(ui.section("Your favorites", "Dishes you love — they get a ranking boost"), unsafe_allow_html=True)
     favs = app.db.list_favorites(session.user_id)
     if not favs:
@@ -270,7 +306,7 @@ elif page == PAGES[1]:
                     st.rerun()
 
 # ---------------------------------------------------------------- Orders
-elif page == PAGES[2]:
+elif page == PAGES[3]:
     st.markdown(ui.section("Order history", "All orders are simulated"), unsafe_allow_html=True)
     orders = app.db.list_orders(session.user_id)
     if orders:
@@ -279,7 +315,7 @@ elif page == PAGES[2]:
         st.info("No orders yet — your first one is a chat away.")
 
 # ---------------------------------------------------------------- Preferences
-elif page == PAGES[3]:
+elif page == PAGES[4]:
     st.markdown(ui.section("My preferences", "Saved between sessions. Things you say with “today” or “for now” only apply to that chat."),
                 unsafe_allow_html=True)
     ctx = session.ctx
@@ -303,7 +339,7 @@ elif page == PAGES[3]:
             st.success("Saved!")
 
 # ---------------------------------------------------------------- Weather
-elif page == PAGES[4]:
+elif page == PAGES[5]:
     st.markdown(ui.hero(weather, session.ctx.city), unsafe_allow_html=True)
     if weather is not None and weather.known:
         c1, c2, c3, c4 = st.columns(4)

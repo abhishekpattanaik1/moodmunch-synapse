@@ -24,10 +24,24 @@ EMOJI = {
     "veg_spring_rolls": "🌯", "egg_fried_rice": "🍳", "garlic_prawn_noodles": "🍤",
     "margherita_pizza": "🍕", "pasta_arrabbiata": "🍝", "creamy_alfredo_pasta": "🍝",
     "minestrone_soup": "🥣", "pesto_pasta_salad": "🥗", "mango_lassi": "🥭",
+    "masala_dosa": "🥞", "idli_sambar": "🍚", "medu_vada": "🍩", "hyderabadi_veg_biryani": "🍛",
+    "butter_chicken": "🍗", "dal_makhani": "🍲", "palak_paneer": "🥬", "rajma_chawal": "🍛",
+    "poha": "🍚", "pav_bhaji": "🍞", "vada_pav": "🍔", "pani_puri": "🥟", "samosa_chaat": "🥟",
+    "chicken_tikka": "🍢", "tandoori_veg_platter": "🍢", "fish_curry_rice": "🐟", "veg_momos": "🥟",
+    "chicken_momos": "🥟", "schezwan_fried_rice": "🍚", "sweet_corn_soup": "🌽", "thai_green_curry": "🍛",
+    "pad_thai": "🍜", "tom_yum_soup": "🍲", "veg_sushi_roll": "🍣", "miso_ramen": "🍜",
+    "falafel_wrap": "🌯", "greek_salad": "🥗", "veg_burrito_bowl": "🌮", "chicken_tacos": "🌮",
+    "classic_burger": "🍔", "grilled_chicken_sandwich": "🥪", "fruit_bowl": "🍓", "tiramisu": "🍰",
+    "gulab_jamun": "🍮", "kulfi": "🍨", "filter_coffee_combo": "☕", "cold_coffee": "🧋",
+    "masala_chai_pakora": "🫖",
 }
 CUISINE_GRADIENT = {
     "Indian": ("#FFE0A3", "#F6B279"), "Chinese": ("#FFD3D9", "#F19AA5"),
     "Italian": ("#E0EAA4", "#AFD48B"), "Continental": ("#CBECE7", "#82CFC7"),
+    "South Indian": ("#F9D423", "#E8870E"), "Street Food": ("#FF9966", "#FF3E5E"),
+    "Thai": ("#56CCF2", "#2F80ED"), "Japanese": ("#F8B4C4", "#D6336C"),
+    "Mediterranean": ("#84FAB0", "#2E9E8F"), "Mexican": ("#FFD200", "#E5383B"),
+    "Dessert": ("#FBC2EB", "#A18CD1"), "Beverage": ("#C79081", "#6F4E37"),
 }
 WEATHER_THEME = {  # (gradient a, gradient b, emoji, tagline)
     "rainy": ("#2C3E73", "#7B5EA7", "☔", "Rainy-day cravings, sorted"),

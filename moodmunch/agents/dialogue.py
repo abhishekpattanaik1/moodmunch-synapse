@@ -29,7 +29,11 @@ FIELDS = {"city", "diet", "allergies", "dislikes", "budget", "max_spice", "cuisi
 NEED_TAGS = ["hot_served", "cold_served", "light", "healthy", "comfort", "spicy", "filling", "sweet",
              "soup", "snack", "quick", "protein"]
 CUISINES = {"chinese": "Chinese", "italian": "Italian", "indian": "Indian", "continental": "Continental",
-            "desi": "Indian"}
+            "desi": "Indian", "thai": "Thai", "japanese": "Japanese", "mexican": "Mexican",
+            "mediterranean": "Mediterranean", "south indian": "South Indian", "street food": "Street Food",
+            "dessert": "Dessert", "desserts": "Dessert", "beverage": "Beverage", "beverages": "Beverage"}
+_CUISINE_RE = (r"\b(south indian|street food|chinese|italian|indian|continental|desi|thai|japanese|mexican|"
+               r"mediterranean|desserts?|beverages?)\b")
 
 CONFIRM_WORDS = {"yes", "yeah", "yep", "yup", "ok", "okay", "sure", "confirm", "confirmed", "please",
                  "go", "ahead", "place", "it", "proceed", "absolutely", "definitely", "do"}
@@ -202,7 +206,7 @@ def extract_updates(text: str) -> List[Update]:
     if re.search(r"\b(any cuisine|any kind|anything is fine|all cuisines|surprise me|no preference)\b", rest):
         ups.append(Update("cuisines", "clear", None, "session"))
     else:
-        wanted = [CUISINES[w] for w in re.findall(r"\b(chinese|italian|indian|continental|desi)\b", rest)]
+        wanted = [CUISINES[w] for w in re.findall(_CUISINE_RE, rest)]
         if wanted:
             ups.append(Update("cuisines", "set", sorted(set(wanted)), "session"))
 
