@@ -1,0 +1,59 @@
+"""Configuration loading with fake keys only; no network calls."""
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from moodmunch.config import get_settings
+
+
+class TestSecretSettings(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.root_patch = patch("moodmunch.config.ROOT", self.root)
+        self.root_patch.start()
+        self.addCleanup(self.root_patch.stop)
+        self.env_patch = patch.dict(os.environ, {}, clear=True)
+        self.env_patch.start()
+        self.addCleanup(self.env_patch.stop)
+
+    def test_local_development_secrets(self):
+        (self.root / ".streamlit").mkdir()
+        (self.root / ".streamlit" / "secrets.toml").write_text(
+            'LLM_PROVIDER = "openai"\nOPENAI_API_KEY = "fake-local"\n'
+            'OPENWEATHER_API_KEY = "fake-weather"\nMAX_REVISIONS = 3\n')
+        settings = get_settings()
+        self.assertEqual(settings.llm_provider, "openai")
+        self.assertEqual(settings.llm_api_key, "fake-local")
+        self.assertEqual(settings.openweather_api_key, "fake-weather")
+        self.assertEqual(settings.max_revisions, 3)
+        self.assertNotIn("OPENAI_API_KEY", os.environ)
+
+    def test_cloud_secrets_override_dotenv(self):
+        (self.root / ".env").write_text('LLM_PROVIDER=groq\nOPENAI_API_KEY=fake-dotenv\n')
+        settings = get_settings({"LLM_PROVIDER": "openai", "OPENAI_API_KEY": "fake-cloud",
+                                 "OPENWEATHER_API_KEY": "fake-cloud-weather", "nested": {"key": "unused"}})
+        self.assertEqual(settings.llm_provider, "openai")
+        self.assertEqual(settings.llm_api_key, "fake-cloud")
+        self.assertEqual(settings.openweather_api_key, "fake-cloud-weather")
+
+    def test_environment_overrides_secrets(self):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "mock", "WEATHER_MODE": "fixture"}):
+            settings = get_settings({"LLM_PROVIDER": "openai", "WEATHER_MODE": "live"})
+        self.assertEqual(settings.llm_provider, "mock")
+        self.assertEqual(settings.weather_mode, "fixture")
+
+    def test_missing_secrets_uses_defaults(self):
+        settings = get_settings()
+        self.assertEqual(settings.llm_provider, "mock")
+        self.assertIsNone(settings.llm_api_key)
+
+    def test_invalid_local_secrets_are_not_silently_ignored(self):
+        import tomllib
+        (self.root / ".streamlit").mkdir()
+        (self.root / ".streamlit" / "secrets.toml").write_text('KEY = "first"\nKEY = "duplicate"\n')
+        with self.assertRaises(tomllib.TOMLDecodeError):
+            get_settings()

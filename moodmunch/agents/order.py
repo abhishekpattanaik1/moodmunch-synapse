@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 from ..db import Database
 from ..filters import violations
 from ..schemas import Dish, Parsed, Session, UserContext
-from .dialogue import resolve_dish_ref
+from .dialogue import resolve_dish_ref, rule_parse
 
 BLOCKING = {"allergen", "diet"}  # these refuse an order outright; others only warn
 
@@ -40,12 +40,16 @@ def handle(
 
     if intent == "decline":
         if session.pending_order:
-            name = catalog[session.pending_order["dish_id"]].name
+            dish = catalog.get(session.pending_order["dish_id"])
+            name = dish.name if dish else "the selected dish"
             session.pending_order = None
             return {"outcome": "order_cancelled", "data": {"dish": name}}
         return {"outcome": "nothing_to_cancel", "data": {}}
 
     if intent == "confirm":
+        if rule_parse(message).intent != "confirm":
+            return {"outcome": "unknown_dish", "data": {
+                "problem": "Reply yes to confirm the pending order or no to cancel."}}
         return _confirm(session, catalog, db)
 
     ref_text = parsed.dish_ref or message
@@ -55,12 +59,15 @@ def handle(
 
     if intent == "select_dish":
         if dish_id is None and not ambiguous and not problem and session.pending_order:
-            return _confirm(session, catalog, db)  # "order it" while an order is pending
+            dish_id = session.pending_order["dish_id"]  # repeat the preview; never implicitly confirm
         if ambiguous:
             return {"outcome": "ambiguous_dish", "data": {"ids": ambiguous}}
         if dish_id is None:
             return {"outcome": "unknown_dish", "data": {"problem": problem}}
-        dish = catalog[dish_id]
+        dish = catalog.get(dish_id)
+        if dish is None:
+            session.pending_order = None
+            return {"outcome": "unknown_dish", "data": {"problem": "That dish is no longer available."}}
         blocked = blocking_violations(dish, ctx)
         if blocked:
             return {"outcome": "order_refused",
@@ -89,7 +96,10 @@ def _confirm(session: Session, catalog: Dict[str, Dish], db: Database) -> Dict[s
     pending = session.pending_order
     if not pending:
         return {"outcome": "nothing_to_confirm", "data": {}}
-    dish = catalog[pending["dish_id"]]
+    dish = catalog.get(pending["dish_id"])
+    if dish is None:
+        session.pending_order = None
+        return {"outcome": "unknown_dish", "data": {"problem": "That dish is no longer available."}}
     blocked = blocking_violations(dish, session.ctx)
     if blocked:  # constraints changed since selection
         session.pending_order = None

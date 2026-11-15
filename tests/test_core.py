@@ -16,7 +16,7 @@ from moodmunch.catalog import load_catalog  # noqa: E402
 from moodmunch.db import Database  # noqa: E402
 from moodmunch.filters import canonicalize_allergens, eligible_dishes, violations  # noqa: E402
 from moodmunch.llm import LLMError, extract_json  # noqa: E402
-from moodmunch.schemas import UserContext, Update  # noqa: E402
+from moodmunch.schemas import Parsed, UserContext, Update  # noqa: E402
 from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.weather import classify, fixture_weather  # noqa: E402
 
@@ -198,6 +198,43 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         ok = critic.review([{"id": "masala_oats", "reason": "A vegan pick."}], CAT, UserContext(), None)
         self.assertTrue(ok.ok)
 
+    def test_malformed_picks_are_rejected_without_crashing(self):
+        for pick in (None, "dish", {}, {"id": []}, {"id": 42},
+                     {"id": "masala_oats", "reason": None},
+                     {"id": "masala_oats", "reason": "  "}):
+            with self.subTest(pick=pick):
+                verdict = critic.review([pick], CAT, UserContext(), None)
+                self.assertFalse(verdict.ok)
+                self.assertEqual(verdict.action, "revise")
+
+    def test_duplicates_and_limit(self):
+        pick = {"id": "masala_oats", "reason": "A vegan pick."}
+        verdict = critic.review([pick] * 4, CAT, UserContext(), None)
+        self.assertEqual({i["code"] for i in verdict.issues}, {"duplicate", "too_many"})
+        self.assertEqual(verdict.flagged_ids, ["masala_oats"])
+
+    def test_additional_allergen_claims(self):
+        from dataclasses import replace
+        dish = replace(CAT["masala_oats"], allergens=["soy", "sesame", "fish", "shellfish"])
+        self.assertCountEqual(
+            critic.check_claims("Soy-free, sesame-free, fish-free, shellfish-free, allergen-free", dish),
+            ["soy-free", "sesame-free", "fish-free", "shellfish-free", "allergen-free"])
+
+    def test_fallback_explanations_are_verified(self):
+        from dataclasses import replace
+        from moodmunch.graph import build_nodes
+        app = make_app()
+        dish = replace(CAT["paneer_tikka_bowl"], description="A vegan pick")
+        app.deps.catalog = {dish.id: dish}
+        session = app.new_session("fallback-user", "Pune")
+        result = build_nodes(app.deps)["critic"]({
+            "session": session, "candidates": [{"id": "made_up", "reason": "tasty"}],
+            "revisions": app.deps.settings.max_revisions,
+        })
+        self.assertEqual(result["verdict"].action, "fallback")
+        self.assertTrue(result["candidates"])
+        self.assertTrue(critic.review(result["candidates"], app.deps.catalog, session.ctx, None).ok)
+
     def test_empty_when_options_exist(self):
         self.assertFalse(critic.review([], CAT, UserContext(), None).ok)
         self.assertTrue(critic.review([], CAT, UserContext(diet="vegan", budget=10), None).ok)
@@ -233,6 +270,65 @@ class TestGraphLoopWithMisbehavingLLM(unittest.TestCase):
 
 
 class TestOrderSafety(unittest.TestCase):
+    def test_repeat_order_request_only_previews(self):
+        from moodmunch.agents.order import handle
+        app = make_app()
+        session = app.new_session("u")
+        session.pending_order = {"dish_id": "masala_oats"}
+        result = handle(Parsed(), "order it", "select_dish", session, CAT, app.db)
+        self.assertEqual(result["outcome"], "order_pending")
+        self.assertEqual(app.db.count_orders("u"), 0)
+
+    def test_agent_rechecks_explicit_confirmation(self):
+        from moodmunch.agents.order import handle
+        app = make_app()
+        session = app.new_session("u")
+        session.pending_order = {"dish_id": "masala_oats"}
+        for message in ("hello", "yes but make it spicier"):
+            handle(Parsed(intent="confirm"), message, "confirm", session, CAT, app.db)
+            self.assertEqual(app.db.count_orders("u"), 0)
+            self.assertIsNotNone(session.pending_order)
+        self.assertEqual(handle(Parsed(), "yes", "confirm", session, CAT, app.db)["outcome"], "order_placed")
+        self.assertEqual(handle(Parsed(), "yes", "confirm", session, CAT, app.db)["outcome"], "nothing_to_confirm")
+        self.assertEqual(app.db.count_orders("u"), 1)
+        self.assertEqual(session.last_ordered, "masala_oats")
+
+    def test_confirmation_rechecks_changed_allergy(self):
+        from moodmunch.agents.order import handle
+        app = make_app()
+        session = app.new_session("u")
+        session.pending_order = {"dish_id": "kung_pao_chicken"}
+        session.ctx.allergies = ["peanut"]
+        result = handle(Parsed(), "yes", "confirm", session, CAT, app.db)
+        self.assertEqual(result["outcome"], "order_refused")
+        self.assertIsNone(session.pending_order)
+        self.assertEqual(app.db.count_orders("u"), 0)
+
+    def test_unavailable_pending_dish_is_cleared(self):
+        from moodmunch.agents.order import handle
+        for intent, message in (("confirm", "yes"), ("select_dish", "order it"), ("decline", "no")):
+            with self.subTest(intent=intent):
+                app = make_app()
+                session = app.new_session("u")
+                session.pending_order = {"dish_id": "removed_dish"}
+                result = handle(Parsed(), message, intent, session, CAT, app.db)
+                self.assertIn(result["outcome"], ("unknown_dish", "order_cancelled"))
+                self.assertIsNone(session.pending_order)
+                self.assertEqual(app.db.count_orders("u"), 0)
+
+    def test_selection_warns_about_budget_and_cancellation_clears_pending(self):
+        from moodmunch.agents.order import handle
+        app = make_app()
+        session = app.new_session("u")
+        session.last_shown = ["masala_oats"]
+        session.ctx.budget = 1
+        result = handle(Parsed(), "order the first one", "select_dish", session, CAT, app.db)
+        self.assertEqual(result["outcome"], "order_pending")
+        self.assertTrue(result["data"]["warnings"])
+        self.assertEqual(handle(Parsed(), "no", "decline", session, CAT, app.db)["outcome"], "order_cancelled")
+        self.assertIsNone(session.pending_order)
+        self.assertEqual(app.db.count_orders("u"), 0)
+
     def test_no_order_without_confirmation(self):
         app = make_app()
         s = app.new_session("u", "Delhi")

@@ -1,0 +1,53 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local runtime data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+
+# Generated evaluation and test reports
+/eval/results/
+coverage.xml
+junit.xml
+.coverage.*
+
+# Python build output
+build/
+dist/
+*.egg-info/
+
+# Local project references and assistant notes
+/MoodMunch_Capstone_Proposal_V3.pdf
+/CLAUDE.md
+
+# Earlier mascot versions (the app uses moody-chef.png)
+/assets/agents/amara.png
+/assets/agents/amara-cartoon.png
+/assets/agents/amara-chef.png

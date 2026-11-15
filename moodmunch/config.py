@@ -1,23 +1,17 @@
-"""Central configuration. All settings come from environment variables (or .env).
+"""Settings precedence: environment > Streamlit/local secrets > .env > defaults.
 
-On Streamlit Cloud, put the same keys in the app's Secrets; app.py copies them
-into the environment before anything here is read.
+Streamlit supplies its secrets mapping on local and Community Cloud runs.
+CLI runs read the project's .streamlit/secrets.toml directly.
 """
 from __future__ import annotations
 
 import os
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Mapping, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
-
-try:  # python-dotenv is optional at runtime
-    from dotenv import load_dotenv
-
-    load_dotenv(ROOT / ".env")
-except ImportError:  # pragma: no cover
-    pass
 
 # Every provider below speaks the OpenAI chat-completions protocol, so a single
 # `openai` SDK client covers all of them (including a local Ollama server).
@@ -57,26 +51,44 @@ class Settings:
     max_revisions: int
 
 
-def get_settings() -> Settings:
-    provider = os.getenv("LLM_PROVIDER", "mock").strip().lower()
+def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
+    try:
+        from dotenv import dotenv_values
+    except ImportError:  # python-dotenv is optional at runtime
+        values = {}
+    else:
+        values = dict(dotenv_values(ROOT / ".env"))
+    if secrets is None:
+        path = ROOT / ".streamlit" / "secrets.toml"
+        if path.exists():
+            with path.open("rb") as stream:
+                secrets = tomllib.load(stream)
+    values.update({k: str(v) for k, v in (secrets or {}).items()
+                   if isinstance(v, (str, int, float, bool))})
+    values.update(os.environ)
+
+    def setting(key: str, default: Optional[str] = None) -> Optional[str]:
+        return values.get(key, default)
+
+    provider = setting("LLM_PROVIDER", "mock").strip().lower()
     preset = PRESETS.get(provider, {})
-    model = os.getenv("LLM_MODEL") or preset.get("model", "")
-    base_url = os.getenv("LLM_BASE_URL") or preset.get("base_url")
+    model = setting("LLM_MODEL") or preset.get("model", "")
+    base_url = setting("LLM_BASE_URL") or preset.get("base_url")
     key_env = preset.get("key_env")
-    api_key = os.getenv("LLM_API_KEY") or (os.getenv(key_env) if key_env else None)
+    api_key = setting("LLM_API_KEY") or (setting(key_env) if key_env else None)
     if provider == "ollama":
-        base_url = os.getenv("OLLAMA_BASE_URL") or os.getenv("LLM_BASE_URL") or base_url
-        model = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL") or model
+        base_url = setting("OLLAMA_BASE_URL") or setting("LLM_BASE_URL") or base_url
+        model = setting("LLM_MODEL") or setting("OLLAMA_MODEL") or model
         api_key = api_key or "ollama"  # Ollama ignores the key but the SDK needs one
     return Settings(
         llm_provider=provider,
         llm_model=model,
         llm_base_url=base_url,
         llm_api_key=api_key,
-        llm_timeout=float(os.getenv("LLM_TIMEOUT", "45")),
-        openweather_api_key=os.getenv("OPENWEATHER_API_KEY") or None,
-        weather_mode=os.getenv("WEATHER_MODE", "live").strip().lower(),
-        default_city=os.getenv("DEFAULT_CITY") or None,
-        db_path=os.getenv("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
-        max_revisions=int(os.getenv("MAX_REVISIONS", "2")),
+        llm_timeout=float(setting("LLM_TIMEOUT", "45")),
+        openweather_api_key=setting("OPENWEATHER_API_KEY") or None,
+        weather_mode=setting("WEATHER_MODE", "live").strip().lower(),
+        default_city=setting("DEFAULT_CITY") or None,
+        db_path=setting("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
+        max_revisions=int(setting("MAX_REVISIONS", "2")),
     )

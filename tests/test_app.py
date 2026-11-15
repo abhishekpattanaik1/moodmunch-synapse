@@ -1,0 +1,32 @@
+"""Regression checks for recommendations being visible in the conversation."""
+import importlib.util
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+@unittest.skipUnless(importlib.util.find_spec("streamlit"), "Streamlit is not installed")
+class TestChatRecommendations(unittest.TestCase):
+    def test_guided_and_free_text_recommendations_are_visible(self):
+        from streamlit.testing.v1 import AppTest
+        with patch.dict(os.environ, {"DB_PATH": ":memory:", "LLM_PROVIDER": "mock",
+                                    "WEATHER_MODE": "fixture"}):
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+            app.button(key="moody_launcher").click().run()
+            app.selectbox(key="meal_city").select("Pune")
+            next(b for b in app.button if b.label == "Find my meal").click().run()
+            self._assert_visible_recommendations(app)
+            app.text_input(key="moody_message").set_value("Suggest a vegan meal under 200")
+            next(b for b in app.button if b.label == "Send message").click().run()
+            self._assert_visible_recommendations(app)
+
+    def _assert_visible_recommendations(self, app):
+        self.assertFalse(app.exception)
+        message = app.session_state.messages[-1]
+        self.assertTrue(message["cards"])
+        reply = app.chat_message[-1].markdown[0].value
+        for card in message["cards"]:
+            self.assertIn(card["name"], reply)
+            self.assertIn(str(card["price"]), reply)
+        self.assertFalse(any("trace" in e.label.lower() for e in app.expander))

@@ -236,7 +236,7 @@ def _diet_updates(rest: str) -> List[Update]:
     session_scope = bool(SESSION_RE.search(rest))
     identity = bool(IDENTITY_RE.search(rest))
     scope = "saved" if (identity and not session_scope) else "session"
-    txt = rest
+    txt = re.sub(r"\b(?:vegeterian|vegitarian)\b", "vegetarian", rest)
     m = re.search(r"\b(?:not|no longer|isn'?t|aren'?t|am not|i'?m not|im not)\s+(?:a\s+|strictly\s+|strict\s+|pure\s+)?"
                   r"(?:vegetarian|vegan|veg)\b", txt)
     if m:
@@ -245,13 +245,19 @@ def _diet_updates(rest: str) -> List[Update]:
     if re.search(r"\bnon[\s-]?veg(?:etarian)?\b", txt):
         ups.append(Update("diet", "set", "non_veg", scope))
         return ups
-    if re.search(r"\b(?:veg(?:etarian)?|vegan)\b.*\beggs?\b|\beggetarian\b", txt) and "vegan" not in txt:
+    # Mentioning egg in a complaint or exclusion is not permission to serve it.
+    allows_egg = re.search(
+        r"\beggetarian\b|\b(?:vegetarian|veg)\s*(?:\+|with|and)\s+eggs?\b|"
+        r"\b(?:i\s+)?(?:eat|allow|include)\s+eggs?\b|\beggs?\s+(?:is|are)\s+(?:ok|okay|fine|allowed)\b", txt)
+    excludes_egg = re.search(
+        r"\b(?:no|not|without|avoid|skip|exclude|never|don'?t(?:\s+\w+)?|do not(?:\s+\w+)?)\s+eggs?\b|\begg[- ]free\b", txt)
+    if allows_egg and not excludes_egg and "vegan" not in txt:
         ups.append(Update("diet", "set", "eggetarian", scope))
         return ups
     if re.search(r"\bvegan\b", txt):
         ups.append(Update("diet", "set", "vegan", scope))
         return ups
-    if re.search(r"\bvegetarian\b|\bpure veg\b|\bveggie\b|\bi don'?t eat (meat|non[\s-]?veg)\b|"
+    if re.search(r"\bvegetarian\b|\bpure veg\b|\bveg food\b|\bveggie\b|\bi don'?t eat (meat|non[\s-]?veg)\b|"
                  r"\b(?:i am|i'm|im|only|just|strictly|strict)\s+(?:a\s+)?veg\b", txt):
         ups.append(Update("diet", "set", "vegetarian", scope))
         return ups
@@ -399,6 +405,7 @@ def rule_parse(text: str) -> Parsed:
                  r"anything else|none of (these|them)|not (these|those)|don'?t like (these|any of these)|"
                  r"try again|something different", low):
         p.intent = "more"
+        p.updates = extract_updates(t)
         return p
 
     p.updates = extract_updates(t)
@@ -498,6 +505,13 @@ def parse_message(text: str, session: Session, catalog: Dict[str, Dish], llm: Op
         return rules
     if parsed.intent in ("confirm", "decline"):  # only the strict rule parser may confirm an order
         parsed.intent = rules.intent if rules.intent not in ("confirm", "decline") else "other"
+    # Explicit dietary rules take precedence over an LLM's interpretation.
+    diet_updates = [u for u in rules.updates if u.field == "diet"]
+    if diet_updates:
+        parsed.updates = [u for u in parsed.updates if u.field != "diet"] + diet_updates
+        parsed.source = "llm+rules"
+        if rules.intent in ("recommend", "update_context") and parsed.intent == "other":
+            parsed.intent = rules.intent
     # Safety net: allergies found by the rules are always applied.
     have = {(u.field, u.op, u.value) for u in parsed.updates}
     for u in rules.updates:
