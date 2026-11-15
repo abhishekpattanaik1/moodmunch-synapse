@@ -1,0 +1,6 @@
+streamlit>=1.38
+langgraph>=0.2
+openai>=1.40
+requests>=2.31
+python-dotenv>=1.0
+pillow>=10.0

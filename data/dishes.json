@@ -1,0 +1,1959 @@
+[
+ {
+  "id": "dal_khichdi",
+  "name": "Moong Dal Khichdi",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 1,
+  "price": 140,
+  "tags": [
+   "comfort",
+   "light",
+   "healthy",
+   "hot_served",
+   "filling"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 380,
+  "protein": 14,
+  "fat": 9,
+  "ingredients": [
+   "moong dal",
+   "rice",
+   "ghee",
+   "cumin",
+   "turmeric"
+  ],
+  "description": "Soft rice and lentil porridge tempered with ghee and cumin.",
+  "photo_query": "moong dal khichdi"
+ },
+ {
+  "id": "paneer_tikka_bowl",
+  "name": "Paneer Tikka Bowl",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 250,
+  "tags": [
+   "healthy",
+   "filling",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 420,
+  "protein": 18,
+  "fat": 12,
+  "ingredients": [
+   "paneer",
+   "brown rice",
+   "bell pepper",
+   "onion",
+   "yogurt",
+   "spices"
+  ],
+  "description": "Grilled paneer with brown rice, fresh vegetables and special spices.",
+  "photo_query": "paneer tikka"
+ },
+ {
+  "id": "hot_sour_soup_veg",
+  "name": "Veg Hot & Sour Soup",
+  "cuisine": "Chinese",
+  "diet": "vegan",
+  "allergens": [
+   "soy",
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 180,
+  "tags": [
+   "soup",
+   "hot_served",
+   "light",
+   "spicy",
+   "healthy"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 160,
+  "protein": 6,
+  "fat": 4,
+  "ingredients": [
+   "mushroom",
+   "cabbage",
+   "carrot",
+   "soy sauce",
+   "vinegar",
+   "pepper"
+  ],
+  "description": "A warm, spicy-tangy soup perfect for rainy weather.",
+  "photo_query": "hot and sour soup"
+ },
+ {
+  "id": "masala_oats",
+  "name": "Masala Oats",
+  "cuisine": "Indian",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 1,
+  "price": 120,
+  "tags": [
+   "healthy",
+   "light",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 220,
+  "protein": 8,
+  "fat": 5,
+  "ingredients": [
+   "oats",
+   "onion",
+   "carrot",
+   "peas",
+   "spices"
+  ],
+  "description": "Savoury oats cooked with vegetables and mild spices.",
+  "photo_query": "masala oats"
+ },
+ {
+  "id": "chicken_biryani",
+  "name": "Chicken Biryani",
+  "cuisine": "Indian",
+  "diet": "non_veg",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 320,
+  "tags": [
+   "filling",
+   "spicy",
+   "comfort",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 650,
+  "protein": 32,
+  "fat": 22,
+  "ingredients": [
+   "chicken",
+   "basmati rice",
+   "yogurt",
+   "onion",
+   "spices"
+  ],
+  "description": "Fragrant layered rice with marinated chicken.",
+  "photo_query": "chicken biryani"
+ },
+ {
+  "id": "chole_bhature",
+  "name": "Chole Bhature",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 160,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served",
+   "spicy"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 700,
+  "protein": 18,
+  "fat": 30,
+  "ingredients": [
+   "chickpeas",
+   "flour",
+   "onion",
+   "tomato",
+   "spices"
+  ],
+  "description": "Spiced chickpea curry with fluffy fried bread.",
+  "photo_query": "chole bhature"
+ },
+ {
+  "id": "curd_rice",
+  "name": "Curd Rice Bowl",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 130,
+  "tags": [
+   "light",
+   "cold_served",
+   "healthy",
+   "cooling"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 300,
+  "protein": 9,
+  "fat": 8,
+  "ingredients": [
+   "rice",
+   "yogurt",
+   "cucumber",
+   "mustard seeds",
+   "curry leaves"
+  ],
+  "description": "Cooling yogurt rice with cucumber and tempered mustard seeds.",
+  "photo_query": "curd rice"
+ },
+ {
+  "id": "watermelon_salad",
+  "name": "Watermelon Mint Salad",
+  "cuisine": "Continental",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 0,
+  "price": 110,
+  "tags": [
+   "light",
+   "cold_served",
+   "healthy",
+   "cooling",
+   "sweet"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 120,
+  "protein": 2,
+  "fat": 1,
+  "ingredients": [
+   "watermelon",
+   "mint",
+   "lime",
+   "chaat masala"
+  ],
+  "description": "Chilled watermelon with mint and a squeeze of lime.",
+  "photo_query": "watermelon salad"
+ },
+ {
+  "id": "veg_hakka_noodles",
+  "name": "Veg Hakka Noodles",
+  "cuisine": "Chinese",
+  "diet": "vegan",
+  "allergens": [
+   "gluten",
+   "soy"
+  ],
+  "spice": 2,
+  "price": 190,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "hot"
+  ],
+  "calories": 480,
+  "protein": 11,
+  "fat": 14,
+  "ingredients": [
+   "noodles",
+   "cabbage",
+   "carrot",
+   "capsicum",
+   "soy sauce"
+  ],
+  "description": "Wok-tossed noodles with crunchy vegetables.",
+  "photo_query": "hakka noodles"
+ },
+ {
+  "id": "chicken_manchow_soup",
+  "name": "Chicken Manchow Soup",
+  "cuisine": "Chinese",
+  "diet": "non_veg",
+  "allergens": [
+   "soy",
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 200,
+  "tags": [
+   "soup",
+   "hot_served",
+   "spicy",
+   "light",
+   "protein"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 210,
+  "protein": 15,
+  "fat": 7,
+  "ingredients": [
+   "chicken",
+   "cabbage",
+   "carrot",
+   "soy sauce",
+   "fried noodles",
+   "garlic"
+  ],
+  "description": "Hot, peppery chicken soup topped with crispy noodles.",
+  "photo_query": "manchow soup"
+ },
+ {
+  "id": "kung_pao_chicken",
+  "name": "Kung Pao Chicken",
+  "cuisine": "Chinese",
+  "diet": "non_veg",
+  "allergens": [
+   "peanut",
+   "soy"
+  ],
+  "spice": 2,
+  "price": 340,
+  "tags": [
+   "filling",
+   "spicy",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "mild",
+   "cold"
+  ],
+  "calories": 560,
+  "protein": 34,
+  "fat": 28,
+  "ingredients": [
+   "chicken",
+   "peanuts",
+   "chili",
+   "soy sauce",
+   "capsicum"
+  ],
+  "description": "Stir-fried chicken with peanuts, chilies and capsicum.",
+  "photo_query": "kung pao chicken"
+ },
+ {
+  "id": "veg_spring_rolls",
+  "name": "Veg Spring Rolls",
+  "cuisine": "Chinese",
+  "diet": "vegan",
+  "allergens": [
+   "gluten",
+   "soy"
+  ],
+  "spice": 1,
+  "price": 150,
+  "tags": [
+   "snack",
+   "light",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "hot"
+  ],
+  "calories": 310,
+  "protein": 6,
+  "fat": 15,
+  "ingredients": [
+   "cabbage",
+   "carrot",
+   "spring roll sheet",
+   "soy sauce"
+  ],
+  "description": "Crispy rolls stuffed with seasoned vegetables.",
+  "photo_query": "spring rolls"
+ },
+ {
+  "id": "egg_fried_rice",
+  "name": "Egg Fried Rice",
+  "cuisine": "Chinese",
+  "diet": "eggetarian",
+  "allergens": [
+   "egg",
+   "soy"
+  ],
+  "spice": 1,
+  "price": 170,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot"
+  ],
+  "calories": 520,
+  "protein": 16,
+  "fat": 16,
+  "ingredients": [
+   "rice",
+   "egg",
+   "spring onion",
+   "soy sauce",
+   "carrot"
+  ],
+  "description": "Wok-fried rice with scrambled egg and spring onion.",
+  "photo_query": "egg fried rice"
+ },
+ {
+  "id": "garlic_prawn_noodles",
+  "name": "Garlic Prawn Noodles",
+  "cuisine": "Chinese",
+  "diet": "non_veg",
+  "allergens": [
+   "shellfish",
+   "soy",
+   "gluten"
+  ],
+  "spice": 1,
+  "price": 330,
+  "tags": [
+   "filling",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "mild",
+   "cold"
+  ],
+  "calories": 540,
+  "protein": 28,
+  "fat": 15,
+  "ingredients": [
+   "prawns",
+   "noodles",
+   "garlic",
+   "soy sauce",
+   "spring onion"
+  ],
+  "description": "Garlicky stir-fried noodles with juicy prawns.",
+  "photo_query": "prawn noodles"
+ },
+ {
+  "id": "margherita_pizza",
+  "name": "Margherita Pizza",
+  "cuisine": "Italian",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 280,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "cold"
+  ],
+  "calories": 720,
+  "protein": 26,
+  "fat": 24,
+  "ingredients": [
+   "pizza dough",
+   "mozzarella",
+   "tomato",
+   "basil"
+  ],
+  "description": "Classic thin-crust pizza with tomato, mozzarella and basil.",
+  "photo_query": "margherita pizza"
+ },
+ {
+  "id": "pasta_arrabbiata",
+  "name": "Pasta Arrabbiata",
+  "cuisine": "Italian",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 3,
+  "price": 260,
+  "tags": [
+   "spicy",
+   "comfort",
+   "hot_served",
+   "filling"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 520,
+  "protein": 15,
+  "fat": 14,
+  "ingredients": [
+   "penne",
+   "tomato",
+   "garlic",
+   "chili",
+   "olive oil"
+  ],
+  "description": "Penne in a fiery tomato, garlic and chili sauce.",
+  "photo_query": "penne arrabbiata"
+ },
+ {
+  "id": "creamy_alfredo_pasta",
+  "name": "Creamy Alfredo Pasta",
+  "cuisine": "Italian",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 300,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy"
+  ],
+  "calories": 680,
+  "protein": 20,
+  "fat": 34,
+  "ingredients": [
+   "fettuccine",
+   "cream",
+   "parmesan",
+   "garlic",
+   "butter"
+  ],
+  "description": "Fettuccine in a rich garlic-parmesan cream sauce.",
+  "photo_query": "fettuccine alfredo"
+ },
+ {
+  "id": "minestrone_soup",
+  "name": "Minestrone Soup",
+  "cuisine": "Italian",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 0,
+  "price": 190,
+  "tags": [
+   "soup",
+   "healthy",
+   "light",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy"
+  ],
+  "calories": 180,
+  "protein": 8,
+  "fat": 4,
+  "ingredients": [
+   "beans",
+   "pasta",
+   "carrot",
+   "celery",
+   "tomato",
+   "zucchini"
+  ],
+  "description": "Hearty Italian vegetable and bean soup.",
+  "photo_query": "minestrone"
+ },
+ {
+  "id": "pesto_pasta_salad",
+  "name": "Pesto Pasta Salad",
+  "cuisine": "Italian",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy",
+   "tree_nut"
+  ],
+  "spice": 0,
+  "price": 240,
+  "tags": [
+   "light",
+   "cold_served",
+   "cooling"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 430,
+  "protein": 12,
+  "fat": 22,
+  "ingredients": [
+   "pasta",
+   "basil pesto",
+   "pine nuts",
+   "parmesan",
+   "cherry tomato"
+  ],
+  "description": "Chilled pasta tossed with basil pesto and cherry tomatoes.",
+  "photo_query": "pesto pasta salad"
+ },
+ {
+  "id": "mango_lassi",
+  "name": "Mango Lassi",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 90,
+  "tags": [
+   "cold_served",
+   "cooling",
+   "sweet",
+   "light",
+   "snack"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 250,
+  "protein": 6,
+  "fat": 6,
+  "ingredients": [
+   "mango",
+   "yogurt",
+   "sugar",
+   "cardamom"
+  ],
+  "description": "Thick chilled mango and yogurt drink.",
+  "photo_query": "mango lassi"
+ },
+ {
+  "id": "masala_dosa",
+  "name": "Masala Dosa",
+  "cuisine": "South Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 1,
+  "price": 130,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "cold",
+   "hot"
+  ],
+  "calories": 390,
+  "protein": 9,
+  "fat": 12,
+  "ingredients": [
+   "rice batter",
+   "potato",
+   "onion",
+   "mustard seeds",
+   "curry leaves"
+  ],
+  "description": "Crisp rice crepe filled with spiced potato, served with chutney.",
+  "photo_query": "masala dosa"
+ },
+ {
+  "id": "idli_sambar",
+  "name": "Idli Sambar",
+  "cuisine": "South Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 1,
+  "price": 100,
+  "tags": [
+   "light",
+   "healthy",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 250,
+  "protein": 9,
+  "fat": 2,
+  "ingredients": [
+   "rice",
+   "urad dal",
+   "lentils",
+   "tamarind",
+   "vegetables"
+  ],
+  "description": "Steamed rice cakes with tangy lentil sambar.",
+  "photo_query": "idli sambar"
+ },
+ {
+  "id": "medu_vada",
+  "name": "Medu Vada",
+  "cuisine": "South Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 1,
+  "price": 90,
+  "tags": [
+   "snack",
+   "hot_served",
+   "comfort"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 290,
+  "protein": 10,
+  "fat": 15,
+  "ingredients": [
+   "urad dal",
+   "curry leaves",
+   "black pepper",
+   "ginger"
+  ],
+  "description": "Crispy fried lentil doughnuts with coconut chutney.",
+  "photo_query": "medu vada"
+ },
+ {
+  "id": "hyderabadi_veg_biryani",
+  "name": "Hyderabadi Veg Biryani",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 240,
+  "tags": [
+   "filling",
+   "spicy",
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 560,
+  "protein": 13,
+  "fat": 17,
+  "ingredients": [
+   "basmati rice",
+   "vegetables",
+   "yogurt",
+   "saffron",
+   "mint"
+  ],
+  "description": "Fragrant dum-cooked rice layered with spiced vegetables.",
+  "photo_query": "vegetable biryani"
+ },
+ {
+  "id": "butter_chicken",
+  "name": "Butter Chicken",
+  "cuisine": "Indian",
+  "diet": "non_veg",
+  "allergens": [
+   "dairy",
+   "tree_nut"
+  ],
+  "spice": 1,
+  "price": 360,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 620,
+  "protein": 34,
+  "fat": 38,
+  "ingredients": [
+   "chicken",
+   "tomato",
+   "butter",
+   "cream",
+   "cashew"
+  ],
+  "description": "Tender chicken in a rich, mildly spiced tomato-butter gravy.",
+  "photo_query": "butter chicken"
+ },
+ {
+  "id": "dal_makhani",
+  "name": "Dal Makhani",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 1,
+  "price": 210,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy"
+  ],
+  "calories": 430,
+  "protein": 16,
+  "fat": 20,
+  "ingredients": [
+   "black lentils",
+   "kidney beans",
+   "butter",
+   "cream",
+   "tomato"
+  ],
+  "description": "Slow-cooked black lentils finished with butter and cream.",
+  "photo_query": "dal makhani"
+ },
+ {
+  "id": "palak_paneer",
+  "name": "Palak Paneer",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 1,
+  "price": 230,
+  "tags": [
+   "healthy",
+   "protein",
+   "hot_served",
+   "filling"
+  ],
+  "weather_fit": [
+   "mild",
+   "cold",
+   "rainy"
+  ],
+  "calories": 380,
+  "protein": 20,
+  "fat": 24,
+  "ingredients": [
+   "spinach",
+   "paneer",
+   "garlic",
+   "cream",
+   "spices"
+  ],
+  "description": "Cottage cheese cubes in a smooth garlicky spinach gravy.",
+  "photo_query": "palak paneer"
+ },
+ {
+  "id": "rajma_chawal",
+  "name": "Rajma Chawal",
+  "cuisine": "Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 1,
+  "price": 150,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served",
+   "protein",
+   "healthy"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 520,
+  "protein": 18,
+  "fat": 8,
+  "ingredients": [
+   "kidney beans",
+   "rice",
+   "onion",
+   "tomato",
+   "spices"
+  ],
+  "description": "Kidney bean curry served over steamed rice.",
+  "photo_query": "rajma chawal"
+ },
+ {
+  "id": "poha",
+  "name": "Kanda Poha",
+  "cuisine": "Indian",
+  "diet": "vegan",
+  "allergens": [
+   "peanut"
+  ],
+  "spice": 1,
+  "price": 80,
+  "tags": [
+   "light",
+   "quick",
+   "hot_served",
+   "healthy"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "cold",
+   "hot"
+  ],
+  "calories": 270,
+  "protein": 6,
+  "fat": 9,
+  "ingredients": [
+   "flattened rice",
+   "onion",
+   "peanuts",
+   "turmeric",
+   "lemon"
+  ],
+  "description": "Lightly spiced flattened rice with onion, peanuts and lemon.",
+  "photo_query": "poha"
+ },
+ {
+  "id": "pav_bhaji",
+  "name": "Pav Bhaji",
+  "cuisine": "Street Food",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 150,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served",
+   "spicy"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 600,
+  "protein": 14,
+  "fat": 24,
+  "ingredients": [
+   "mixed vegetables",
+   "butter",
+   "pav bread",
+   "spices"
+  ],
+  "description": "Buttery mashed vegetable curry with toasted bread rolls.",
+  "photo_query": "pav bhaji"
+ },
+ {
+  "id": "vada_pav",
+  "name": "Vada Pav",
+  "cuisine": "Street Food",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 60,
+  "tags": [
+   "snack",
+   "quick",
+   "hot_served",
+   "spicy"
+  ],
+  "weather_fit": [
+   "rainy",
+   "mild",
+   "cold"
+  ],
+  "calories": 300,
+  "protein": 7,
+  "fat": 11,
+  "ingredients": [
+   "potato",
+   "pav bread",
+   "garlic chutney",
+   "green chili"
+  ],
+  "description": "Spiced potato fritter in a soft bun with chutneys.",
+  "photo_query": "vada pav"
+ },
+ {
+  "id": "pani_puri",
+  "name": "Pani Puri",
+  "cuisine": "Street Food",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 70,
+  "tags": [
+   "snack",
+   "cold_served",
+   "cooling",
+   "spicy",
+   "quick"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 220,
+  "protein": 4,
+  "fat": 7,
+  "ingredients": [
+   "semolina puri",
+   "chickpeas",
+   "mint water",
+   "tamarind"
+  ],
+  "description": "Crisp puris filled with spiced, tangy mint water.",
+  "photo_query": "pani puri"
+ },
+ {
+  "id": "samosa_chaat",
+  "name": "Samosa Chaat",
+  "cuisine": "Street Food",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 90,
+  "tags": [
+   "snack",
+   "spicy",
+   "hot_served",
+   "comfort"
+  ],
+  "weather_fit": [
+   "rainy",
+   "mild",
+   "cold"
+  ],
+  "calories": 380,
+  "protein": 8,
+  "fat": 18,
+  "ingredients": [
+   "samosa",
+   "chickpeas",
+   "yogurt",
+   "tamarind chutney",
+   "sev"
+  ],
+  "description": "Crushed samosa topped with chickpeas, yogurt and chutneys.",
+  "photo_query": "samosa chaat"
+ },
+ {
+  "id": "chicken_tikka",
+  "name": "Chicken Tikka",
+  "cuisine": "Indian",
+  "diet": "non_veg",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 280,
+  "tags": [
+   "protein",
+   "spicy",
+   "hot_served",
+   "filling"
+  ],
+  "weather_fit": [
+   "mild",
+   "cold",
+   "rainy"
+  ],
+  "calories": 330,
+  "protein": 34,
+  "fat": 14,
+  "ingredients": [
+   "chicken",
+   "yogurt",
+   "ginger",
+   "garlic",
+   "spices"
+  ],
+  "description": "Charcoal-grilled chicken marinated in yogurt and spices.",
+  "photo_query": "chicken tikka"
+ },
+ {
+  "id": "tandoori_veg_platter",
+  "name": "Tandoori Veg Platter",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 2,
+  "price": 260,
+  "tags": [
+   "healthy",
+   "protein",
+   "hot_served",
+   "spicy"
+  ],
+  "weather_fit": [
+   "mild",
+   "cold",
+   "rainy"
+  ],
+  "calories": 340,
+  "protein": 15,
+  "fat": 16,
+  "ingredients": [
+   "paneer",
+   "mushroom",
+   "capsicum",
+   "yogurt",
+   "spices"
+  ],
+  "description": "Grilled paneer and vegetables from the tandoor.",
+  "photo_query": "tandoori paneer tikka"
+ },
+ {
+  "id": "fish_curry_rice",
+  "name": "Goan Fish Curry Rice",
+  "cuisine": "Indian",
+  "diet": "non_veg",
+  "allergens": [
+   "fish"
+  ],
+  "spice": 2,
+  "price": 310,
+  "tags": [
+   "filling",
+   "spicy",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "rainy",
+   "mild",
+   "hot"
+  ],
+  "calories": 540,
+  "protein": 30,
+  "fat": 18,
+  "ingredients": [
+   "fish",
+   "coconut",
+   "tamarind",
+   "rice",
+   "chili"
+  ],
+  "description": "Tangy coconut fish curry with steamed rice.",
+  "photo_query": "goan fish curry"
+ },
+ {
+  "id": "veg_momos",
+  "name": "Veg Momos",
+  "cuisine": "Chinese",
+  "diet": "vegan",
+  "allergens": [
+   "gluten",
+   "soy"
+  ],
+  "spice": 1,
+  "price": 120,
+  "tags": [
+   "snack",
+   "light",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 240,
+  "protein": 7,
+  "fat": 6,
+  "ingredients": [
+   "cabbage",
+   "carrot",
+   "dumpling wrapper",
+   "ginger"
+  ],
+  "description": "Steamed dumplings with a vegetable filling and red chili dip.",
+  "photo_query": "momos"
+ },
+ {
+  "id": "chicken_momos",
+  "name": "Chicken Momos",
+  "cuisine": "Chinese",
+  "diet": "non_veg",
+  "allergens": [
+   "gluten",
+   "soy"
+  ],
+  "spice": 1,
+  "price": 160,
+  "tags": [
+   "snack",
+   "protein",
+   "hot_served",
+   "quick"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 290,
+  "protein": 16,
+  "fat": 9,
+  "ingredients": [
+   "chicken",
+   "dumpling wrapper",
+   "ginger",
+   "garlic"
+  ],
+  "description": "Juicy steamed chicken dumplings with spicy dip.",
+  "photo_query": "chicken momos"
+ },
+ {
+  "id": "schezwan_fried_rice",
+  "name": "Schezwan Fried Rice",
+  "cuisine": "Chinese",
+  "diet": "vegan",
+  "allergens": [
+   "soy"
+  ],
+  "spice": 3,
+  "price": 180,
+  "tags": [
+   "spicy",
+   "filling",
+   "hot_served",
+   "comfort"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 510,
+  "protein": 10,
+  "fat": 14,
+  "ingredients": [
+   "rice",
+   "schezwan sauce",
+   "cabbage",
+   "carrot",
+   "spring onion"
+  ],
+  "description": "Wok-fried rice in fiery Schezwan sauce.",
+  "photo_query": "schezwan fried rice"
+ },
+ {
+  "id": "sweet_corn_soup",
+  "name": "Sweet Corn Soup",
+  "cuisine": "Chinese",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 140,
+  "tags": [
+   "soup",
+   "light",
+   "hot_served",
+   "comfort"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 150,
+  "protein": 4,
+  "fat": 3,
+  "ingredients": [
+   "sweet corn",
+   "carrot",
+   "cornflour",
+   "pepper"
+  ],
+  "description": "Comforting, silky corn soup.",
+  "photo_query": "sweet corn soup"
+ },
+ {
+  "id": "thai_green_curry",
+  "name": "Thai Green Curry",
+  "cuisine": "Thai",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 2,
+  "price": 290,
+  "tags": [
+   "comfort",
+   "hot_served",
+   "spicy",
+   "filling"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 460,
+  "protein": 9,
+  "fat": 28,
+  "ingredients": [
+   "coconut milk",
+   "green curry paste",
+   "vegetables",
+   "basil",
+   "jasmine rice"
+  ],
+  "description": "Fragrant coconut curry with vegetables and jasmine rice.",
+  "photo_query": "thai green curry"
+ },
+ {
+  "id": "pad_thai",
+  "name": "Pad Thai",
+  "cuisine": "Thai",
+  "diet": "non_veg",
+  "allergens": [
+   "peanut",
+   "egg",
+   "shellfish",
+   "soy"
+  ],
+  "spice": 2,
+  "price": 320,
+  "tags": [
+   "filling",
+   "hot_served",
+   "protein"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot",
+   "rainy"
+  ],
+  "calories": 580,
+  "protein": 24,
+  "fat": 18,
+  "ingredients": [
+   "rice noodles",
+   "prawns",
+   "egg",
+   "peanuts",
+   "tamarind"
+  ],
+  "description": "Stir-fried rice noodles with prawns, egg and peanuts.",
+  "photo_query": "pad thai"
+ },
+ {
+  "id": "tom_yum_soup",
+  "name": "Tom Yum Soup",
+  "cuisine": "Thai",
+  "diet": "non_veg",
+  "allergens": [
+   "shellfish",
+   "fish"
+  ],
+  "spice": 3,
+  "price": 260,
+  "tags": [
+   "soup",
+   "hot_served",
+   "spicy",
+   "light"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 180,
+  "protein": 16,
+  "fat": 6,
+  "ingredients": [
+   "prawns",
+   "lemongrass",
+   "galangal",
+   "lime",
+   "chili"
+  ],
+  "description": "Hot and sour Thai soup with prawns and lemongrass.",
+  "photo_query": "tom yum soup"
+ },
+ {
+  "id": "veg_sushi_roll",
+  "name": "Veg Sushi Roll",
+  "cuisine": "Japanese",
+  "diet": "vegan",
+  "allergens": [
+   "soy",
+   "sesame"
+  ],
+  "spice": 0,
+  "price": 290,
+  "tags": [
+   "light",
+   "cold_served",
+   "healthy",
+   "cooling"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 310,
+  "protein": 7,
+  "fat": 6,
+  "ingredients": [
+   "sushi rice",
+   "cucumber",
+   "avocado",
+   "carrot",
+   "nori"
+  ],
+  "description": "Rolled sushi with fresh vegetables and avocado.",
+  "photo_query": "sushi vegetable roll"
+ },
+ {
+  "id": "miso_ramen",
+  "name": "Miso Ramen",
+  "cuisine": "Japanese",
+  "diet": "eggetarian",
+  "allergens": [
+   "gluten",
+   "soy",
+   "egg"
+  ],
+  "spice": 1,
+  "price": 350,
+  "tags": [
+   "comfort",
+   "filling",
+   "soup",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy"
+  ],
+  "calories": 560,
+  "protein": 22,
+  "fat": 16,
+  "ingredients": [
+   "ramen noodles",
+   "miso broth",
+   "egg",
+   "mushroom",
+   "corn"
+  ],
+  "description": "Warm miso broth with noodles, egg and mushrooms.",
+  "photo_query": "miso ramen"
+ },
+ {
+  "id": "falafel_wrap",
+  "name": "Falafel Wrap",
+  "cuisine": "Mediterranean",
+  "diet": "vegan",
+  "allergens": [
+   "gluten",
+   "sesame"
+  ],
+  "spice": 1,
+  "price": 180,
+  "tags": [
+   "healthy",
+   "quick",
+   "protein",
+   "filling"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot",
+   "rainy"
+  ],
+  "calories": 470,
+  "protein": 16,
+  "fat": 18,
+  "ingredients": [
+   "chickpeas",
+   "pita",
+   "hummus",
+   "lettuce",
+   "tahini"
+  ],
+  "description": "Crispy falafel with hummus and salad in a warm pita.",
+  "photo_query": "falafel wrap"
+ },
+ {
+  "id": "greek_salad",
+  "name": "Greek Salad",
+  "cuisine": "Mediterranean",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 200,
+  "tags": [
+   "light",
+   "healthy",
+   "cold_served",
+   "cooling"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 230,
+  "protein": 7,
+  "fat": 17,
+  "ingredients": [
+   "cucumber",
+   "tomato",
+   "olives",
+   "feta",
+   "olive oil"
+  ],
+  "description": "Crisp vegetables with olives and feta.",
+  "photo_query": "greek salad"
+ },
+ {
+  "id": "veg_burrito_bowl",
+  "name": "Veg Burrito Bowl",
+  "cuisine": "Mexican",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 2,
+  "price": 240,
+  "tags": [
+   "healthy",
+   "filling",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot",
+   "rainy"
+  ],
+  "calories": 520,
+  "protein": 16,
+  "fat": 12,
+  "ingredients": [
+   "rice",
+   "black beans",
+   "corn",
+   "salsa",
+   "guacamole"
+  ],
+  "description": "Rice, beans, corn and guacamole with fresh salsa.",
+  "photo_query": "burrito bowl"
+ },
+ {
+  "id": "chicken_tacos",
+  "name": "Chicken Tacos",
+  "cuisine": "Mexican",
+  "diet": "non_veg",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 270,
+  "tags": [
+   "filling",
+   "spicy",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot",
+   "rainy"
+  ],
+  "calories": 480,
+  "protein": 26,
+  "fat": 18,
+  "ingredients": [
+   "chicken",
+   "corn tortilla",
+   "salsa",
+   "onion",
+   "lime"
+  ],
+  "description": "Soft tacos with spiced chicken, onion and lime.",
+  "photo_query": "chicken tacos"
+ },
+ {
+  "id": "classic_burger",
+  "name": "Classic Veg Burger",
+  "cuisine": "Continental",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy",
+   "egg"
+  ],
+  "spice": 1,
+  "price": 200,
+  "tags": [
+   "filling",
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "rainy",
+   "cold"
+  ],
+  "calories": 560,
+  "protein": 15,
+  "fat": 24,
+  "ingredients": [
+   "bun",
+   "veg patty",
+   "cheese",
+   "lettuce",
+   "tomato"
+  ],
+  "description": "Crisp veg patty burger with cheese and fresh salad.",
+  "photo_query": "veg burger"
+ },
+ {
+  "id": "grilled_chicken_sandwich",
+  "name": "Grilled Chicken Sandwich",
+  "cuisine": "Continental",
+  "diet": "non_veg",
+  "allergens": [
+   "gluten",
+   "dairy",
+   "egg"
+  ],
+  "spice": 1,
+  "price": 250,
+  "tags": [
+   "quick",
+   "protein",
+   "filling",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot",
+   "cold"
+  ],
+  "calories": 470,
+  "protein": 30,
+  "fat": 16,
+  "ingredients": [
+   "multigrain bread",
+   "chicken",
+   "lettuce",
+   "mayo",
+   "cheese"
+  ],
+  "description": "Grilled chicken, greens and cheese in toasted multigrain.",
+  "photo_query": "grilled chicken sandwich"
+ },
+ {
+  "id": "fruit_bowl",
+  "name": "Seasonal Fruit Bowl",
+  "cuisine": "Continental",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 0,
+  "price": 130,
+  "tags": [
+   "light",
+   "healthy",
+   "cold_served",
+   "cooling",
+   "sweet"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 140,
+  "protein": 2,
+  "fat": 1,
+  "ingredients": [
+   "watermelon",
+   "papaya",
+   "pineapple",
+   "apple",
+   "pomegranate"
+  ],
+  "description": "Chilled seasonal fruit with a squeeze of lime.",
+  "photo_query": "fruit salad bowl"
+ },
+ {
+  "id": "tiramisu",
+  "name": "Tiramisu",
+  "cuisine": "Italian",
+  "diet": "eggetarian",
+  "allergens": [
+   "gluten",
+   "dairy",
+   "egg"
+  ],
+  "spice": 0,
+  "price": 220,
+  "tags": [
+   "sweet",
+   "cold_served",
+   "comfort"
+  ],
+  "weather_fit": [
+   "mild",
+   "hot"
+  ],
+  "calories": 450,
+  "protein": 7,
+  "fat": 28,
+  "ingredients": [
+   "mascarpone",
+   "coffee",
+   "ladyfingers",
+   "cocoa",
+   "egg"
+  ],
+  "description": "Coffee-soaked sponge layered with mascarpone cream.",
+  "photo_query": "tiramisu"
+ },
+ {
+  "id": "gulab_jamun",
+  "name": "Gulab Jamun",
+  "cuisine": "Dessert",
+  "diet": "vegetarian",
+  "allergens": [
+   "gluten",
+   "dairy",
+   "tree_nut"
+  ],
+  "spice": 0,
+  "price": 100,
+  "tags": [
+   "sweet",
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "cold",
+   "rainy",
+   "mild"
+  ],
+  "calories": 380,
+  "protein": 5,
+  "fat": 14,
+  "ingredients": [
+   "khoya",
+   "sugar syrup",
+   "cardamom",
+   "pistachio"
+  ],
+  "description": "Soft milk dumplings soaked in cardamom syrup.",
+  "photo_query": "gulab jamun"
+ },
+ {
+  "id": "kulfi",
+  "name": "Pistachio Kulfi",
+  "cuisine": "Dessert",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy",
+   "tree_nut"
+  ],
+  "spice": 0,
+  "price": 110,
+  "tags": [
+   "sweet",
+   "cold_served",
+   "cooling"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 260,
+  "protein": 6,
+  "fat": 15,
+  "ingredients": [
+   "milk",
+   "pistachio",
+   "cardamom",
+   "sugar"
+  ],
+  "description": "Dense, creamy frozen Indian dessert.",
+  "photo_query": "kulfi"
+ },
+ {
+  "id": "filter_coffee_combo",
+  "name": "Filter Coffee & Biscuit",
+  "cuisine": "Beverage",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy",
+   "gluten"
+  ],
+  "spice": 0,
+  "price": 70,
+  "tags": [
+   "snack",
+   "comfort",
+   "hot_served",
+   "quick",
+   "sweet"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 180,
+  "protein": 4,
+  "fat": 7,
+  "ingredients": [
+   "coffee decoction",
+   "milk",
+   "sugar",
+   "biscuits"
+  ],
+  "description": "South Indian filter coffee with a crunchy biscuit.",
+  "photo_query": "filter coffee"
+ },
+ {
+  "id": "cold_coffee",
+  "name": "Iced Cold Coffee",
+  "cuisine": "Beverage",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 120,
+  "tags": [
+   "cold_served",
+   "cooling",
+   "sweet",
+   "quick"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 240,
+  "protein": 6,
+  "fat": 9,
+  "ingredients": [
+   "coffee",
+   "milk",
+   "ice cream",
+   "sugar"
+  ],
+  "description": "Thick chilled coffee blended with milk.",
+  "photo_query": "iced coffee"
+ },
+ {
+  "id": "masala_chai_pakora",
+  "name": "Masala Chai & Pakora",
+  "cuisine": "Street Food",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 110,
+  "tags": [
+   "snack",
+   "comfort",
+   "hot_served",
+   "spicy"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold"
+  ],
+  "calories": 340,
+  "protein": 7,
+  "fat": 16,
+  "ingredients": [
+   "tea",
+   "ginger",
+   "gram flour",
+   "onion",
+   "spinach"
+  ],
+  "description": "Ginger-cardamom chai with crispy onion pakoras.",
+  "photo_query": "pakora chai"
+ }
+]
