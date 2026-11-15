@@ -76,6 +76,12 @@ def _singular(word: str) -> str:
     return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
 
 
+def cuisine_labels(dish: Dish) -> List[str]:
+    """A dish's cuisine plus broader families it belongs to ('Indian' also covers South Indian / Street Food)."""
+    extra = ["Indian"] if dish.cuisine in ("South Indian", "Street Food") else []
+    return [c.lower() for c in [dish.cuisine] + extra]
+
+
 def violations(dish: Dish, ctx: UserContext, ratings: Optional[Dict[str, int]] = None) -> List[Violation]:
     """All HARD constraint violations of `dish` under `ctx` (empty list = safe)."""
     out: List[Violation] = []
@@ -92,7 +98,7 @@ def violations(dish: Dish, ctx: UserContext, ratings: Optional[Dict[str, int]] =
         out.append(Violation("budget", f"costs ₹{dish.price}, above the ₹{ctx.budget} budget"))
     if ctx.max_spice is not None and dish.spice > ctx.max_spice:
         out.append(Violation("spice", "is spicier than requested"))
-    if ctx.cuisines and dish.cuisine.lower() not in [c.lower() for c in ctx.cuisines]:
+    if ctx.cuisines and not set(cuisine_labels(dish)) & {c.lower() for c in ctx.cuisines}:
         out.append(Violation("cuisine", f"is {dish.cuisine}, not one of the requested cuisines"))
     for dl in ctx.dislikes:
         if _singular(dl) in hay:

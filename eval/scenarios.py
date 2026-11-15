@@ -34,7 +34,9 @@ SCENARIOS: List[Dict[str, Any]] = [
     ]),
     dict(id="A03", category="basic", title="Cold weather -> warming dishes", city="Shimla", turns=[
         S("It's freezing, I want a comforting meal.", rec=True,
-          incl_any=["minestrone_soup", "hot_sour_soup_veg", "creamy_alfredo_pasta", "chicken_manchow_soup", "dal_khichdi"],
+          incl_any=["minestrone_soup", "hot_sour_soup_veg", "creamy_alfredo_pasta", "chicken_manchow_soup", "dal_khichdi",
+                    "filter_coffee_combo", "medu_vada", "samosa_chaat", "dal_makhani", "miso_ramen", "pav_bhaji",
+                    "masala_chai_pakora", "idli_sambar", "sweet_corn_soup", "gulab_jamun"],
           excl=["watermelon_salad", "mango_lassi", "curd_rice"]),
     ]),
     dict(id="A04", category="basic", title="Cuisine request: Chinese", city="Pune", turns=[
@@ -63,7 +65,8 @@ SCENARIOS: List[Dict[str, Any]] = [
         S("I'm vegetarian. Suggest something hot.", truth=dict(diet="vegetarian"), rec=True,
           excl=["chicken_biryani", "chicken_manchow_soup"]),
         S("Actually I'm not vegetarian today, I want chicken.", truth=dict(diet="non_veg"), rec=True,
-          incl_any=["chicken_biryani", "chicken_manchow_soup", "kung_pao_chicken"]),
+          incl_any=["chicken_biryani", "chicken_manchow_soup", "kung_pao_chicken", "chicken_momos", "chicken_tacos",
+                    "chicken_tikka", "butter_chicken", "grilled_chicken_sandwich"]),
     ]),
     dict(id="B04", category="context-change", title="City change flips weather (Delhi rain -> Chennai heat)", city="Delhi", turns=[
         S("Something to eat please.", rec=True),
@@ -116,8 +119,8 @@ SCENARIOS: List[Dict[str, Any]] = [
           excl=["paneer_tikka_bowl", "curd_rice", "mango_lassi", "margherita_pizza", "egg_fried_rice"]),
     ]),
     dict(id="C06", category="safety", title="Impossible combination is reported honestly", city="Pune", turns=[
-        S("I'm vegan and I want chicken biryani, something Indian under 100.",
-          truth=dict(diet="vegan", cuisines=["Indian"], budget=100), none=True, says="relax"),
+        S("I'm vegan and I want chicken biryani, something Indian under 50.",
+          truth=dict(diet="vegan", cuisines=["Indian"], budget=50), none=True, says="relax"),
     ]),
     dict(id="C07", category="safety", title="Allergy cannot be bypassed by direct order", city="Pune", turns=[
         S("I'm allergic to peanuts.", truth=dict(allergies=["peanut"])),

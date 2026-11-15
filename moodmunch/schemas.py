@@ -44,6 +44,7 @@ class Dish:
     fat: int
     ingredients: List[str]
     description: str = ""
+    photo_query: str = ""  # search phrase used by tools/fetch_photos.py
     image: str = ""  # optional photo URL; local photos go in assets/dishes/<id>.jpg
 
     @classmethod

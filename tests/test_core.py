@@ -29,9 +29,9 @@ def make_app():
 
 class TestCatalog(unittest.TestCase):
     def test_size_and_cuisines(self):
-        self.assertTrue(10 <= len(CAT) <= 20)
+        self.assertGreaterEqual(len(CAT), 50)
         cuisines = {d.cuisine for d in CAT.values()}
-        self.assertTrue({"Chinese", "Italian", "Indian"} <= cuisines)
+        self.assertTrue({"Chinese", "Italian", "Indian", "Thai", "Mexican", "Japanese"} <= cuisines)
 
 
 class TestFilters(unittest.TestCase):
@@ -308,3 +308,60 @@ class TestUIBuilders(unittest.TestCase):
         self.assertTrue(r.cards)
         self.assertNotIn("**1.", r.reply_compact)
         self.assertIn("**1.", r.reply)
+
+
+class TestPhotoFetcher(unittest.TestCase):
+    def test_license_filter(self):
+        from tools.fetch_photos import license_ok
+        for good in ("CC BY 4.0", "CC BY-SA 3.0", "CC0", "Public domain"):
+            self.assertTrue(license_ok(good), good)
+        for bad in ("CC BY-NC 2.0", "CC BY-ND 4.0", "All rights reserved", ""):
+            self.assertFalse(license_ok(bad), bad)
+
+    def test_pick_candidate(self):
+        from tools.fetch_photos import pick_candidate
+
+        def page(title, lic, w, h, idx, mime="image/jpeg"):
+            return {"title": title, "index": idx, "imageinfo": [{
+                "thumburl": f"https://x/{title}.jpg", "descriptionurl": "https://x/p", "mime": mime, "width": w, "height": h,
+                "extmetadata": {"LicenseShortName": {"value": lic}, "Artist": {"value": "<a>Jane</a>"}}}]}
+        pages = {"1": page("NC", "CC BY-NC 2.0", 2000, 2000, 1), "2": page("small", "CC BY 4.0", 300, 300, 2),
+                 "3": page("wide", "CC BY-SA 4.0", 4000, 1000, 3), "4": page("square", "CC BY 4.0", 2000, 1900, 4),
+                 "5": page("svg", "CC0", 2000, 2000, 5, "image/svg+xml")}
+        best = pick_candidate(pages)
+        self.assertEqual(best["title"], "square")
+        self.assertEqual(best["author"], "Jane")
+        self.assertIsNone(pick_candidate({"1": pages["1"]}))
+
+
+class TestNewCuisines(unittest.TestCase):
+    def test_parser(self):
+        got = lambda t: [u.value for u in rule_parse(t).updates if u.field == "cuisines"]
+        self.assertEqual(got("I want Thai food"), [["Thai"]])
+        self.assertEqual(got("something south indian"), [["South Indian"]])
+        self.assertEqual(got("show me Mexican or Japanese"), [["Japanese", "Mexican"]])
+
+    def test_indian_includes_south_indian_and_street_food(self):
+        ctx = UserContext(cuisines=["Indian"])
+        self.assertFalse(violations(CAT["masala_dosa"], ctx))
+        self.assertFalse(violations(CAT["pav_bhaji"], ctx))
+        self.assertTrue(violations(CAT["pad_thai"], ctx))
+        self.assertTrue(violations(CAT["masala_dosa"], UserContext(cuisines=["Thai"])))
+
+    def test_allergy_data_spot_checks(self):
+        peanut = UserContext(allergies=["peanut"])
+        self.assertTrue(violations(CAT["pad_thai"], peanut))
+        self.assertTrue(violations(CAT["poha"], peanut))
+        self.assertFalse(violations(CAT["masala_dosa"], peanut))
+        self.assertTrue(violations(CAT["miso_ramen"], UserContext(diet="vegetarian")))  # contains egg
+        self.assertFalse(violations(CAT["thai_green_curry"], UserContext(diet="vegan", allergies=["dairy", "gluten"])))
+
+    def test_every_dish_has_emoji_gradient_and_valid_diet(self):
+        from moodmunch import ui
+        from moodmunch.schemas import DIET_RANK
+        for d in CAT.values():
+            self.assertIn(d.id, ui.EMOJI)
+            self.assertIn(d.cuisine, ui.CUISINE_GRADIENT, d.cuisine)
+            self.assertIn(d.diet, DIET_RANK)
+            self.assertTrue(set(d.allergens) <= KNOWN)
+KNOWN = {"peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish", "fish", "sesame"}

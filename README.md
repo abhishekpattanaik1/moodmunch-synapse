@@ -41,7 +41,21 @@ pipeline as typed text, so context is preserved), live **active-filter chips**, 
 row of round dish images, rich recommendation cards (price badge, Indian veg/non-veg mark, spice/kcal/protein,
 the agents' reason), a simulated-checkout card, and a "How I decided" agent trace under each reply.
 
-**Real food photos:** drop `assets/dishes/<dish_id>.jpg` (ids are in `data/dishes.json`) or set `"image": "https://…"`
+**Menu variety:** 58 dishes across 12 cuisines (Indian, South Indian, Street Food, Chinese, Italian, Thai,
+Japanese, Mexican, Mediterranean, Continental, Dessert, Beverage). Browse them on the **Menu** page, tap a
+cuisine pill on Discover, or just say *"I want Thai"*. Saying *"Indian"* also covers South Indian and street food.
+
+**Real food photos — one command (run on your machine, needs internet):**
+```bash
+python -m tools.fetch_photos --dry-run     # preview which photo would be chosen per dish
+python -m tools.fetch_photos               # download, square-crop to 640px -> assets/dishes/<id>.jpg
+python -m tools.fetch_photos --only masala_dosa --force   # redo one dish
+```
+It pulls only CC0 / public-domain / CC BY / CC BY-SA images from Wikimedia Commons and writes the required
+attribution to `assets/dishes/CREDITS.md` (keep it, and cite it in your report). Search can pick a wrong
+image, so eyeball the results and drop your own `<dish_id>.jpg` over any you dislike.
+
+**Manual photos:** drop `assets/dishes/<dish_id>.jpg` (ids are in `data/dishes.json`) or set `"image": "https://…"`
 on a dish. Without a photo each dish gets a coloured emoji disc. Use photos you own or that are licensed
 (your own, Unsplash/Pexels) — don't copy images from Zomato/Swiggy. Styling lives in `moodmunch/ui.py`
 (colours at the top: `BRAND_A`, `BRAND_B`).
@@ -93,7 +107,7 @@ The **single-agent baseline** gets the same catalog, the weather (generously sup
 
 ## 5. Project layout
 ```
-app.py                 Streamlit UI (Chat, Weather, Preferences, Favorites, Order History, About)
+app.py                 Streamlit UI (Discover/Chat, Menu, Favorites, Orders, Preferences, Weather, About)
 chat_cli.py            terminal chat for quick tests
 moodmunch/
   graph.py             LangGraph wiring + built-in fallback runner
@@ -101,13 +115,14 @@ moodmunch/
   agents/              dialogue, preference, recommender, critic, order
   filters.py           deterministic constraint engine + ranking
   weather.py llm.py db.py schemas.py respond.py config.py catalog.py
-data/dishes.json       20 dishes (Indian, Chinese, Italian, Continental)
+data/dishes.json       58 dishes, 12 cuisines (each has a photo_query for the photo fetcher)
+tools/fetch_photos.py  downloads openly licensed dish photos from Wikimedia Commons
 eval/                  scenarios.py (31) · run_eval.py
-tests/test_core.py     34 offline tests
+tests/test_core.py     40 offline tests
 assets/dishes/         put real dish photos here
 moodmunch/ui.py        CSS theme + HTML builders for the UI
 ```
 
 ## 6. What has and hasn't been verified
-Verified offline (rules-only mode, fixture weather, built-in graph runner): all 34 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
-**Not yet exercised against real services:** live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the live Streamlit app. (The UI components were rendered once in a static preview to check layout, but the CSS that restyles Streamlit's own widgets — the pill tabs and bordered cards — depends on your Streamlit version, so check it in the browser.) Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.
+Verified offline (rules-only mode, fixture weather, built-in graph runner): all 40 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
+**Not yet exercised against real services:** the photo downloader (this sandbox blocks image sites; its license filter, candidate picking and crop are unit-tested offline), live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the live Streamlit app. (The UI components were rendered once in a static preview to check layout, but the CSS that restyles Streamlit's own widgets — the pill tabs and bordered cards — depends on your Streamlit version, so check it in the browser.) Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.
