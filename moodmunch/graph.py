@@ -92,15 +92,14 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             persist_saved(db, session.user_id, new_ctx, saved)
             session.ctx = new_ctx
         favorites, ratings = db.list_favorites(session.user_id), db.latest_ratings(session.user_id)
-        if session.pending_order:  # constraints may have changed under a pending order
-            dish = cat.get(session.pending_order["dish_id"])
-            blocked = order_agent.blocking_violations(dish, session.ctx) if dish else []
-            if dish is None:
-                session.pending_order = None
-                notes.append("I cancelled the pending order because the dish is no longer available.")
-            elif blocked:
-                session.pending_order = None
-                notes.append(f"I cancelled the pending order for {dish.name}: it " + "; ".join(v.detail for v in blocked))
+        if session.pending_order:
+            for did in order_agent.pending_ids(session.pending_order):
+                dish = cat.get(did)
+                blocked = order_agent.blocking_violations(dish, session.ctx) if dish else []
+                if dish is None or blocked:
+                    session.pending_order = None
+                    notes.append("I cancelled the pending order because a selected dish is unavailable or conflicts with your updated allergy or diet.")
+                    break
         if intent == "more":
             intent, more = "recommend", True
         elif intent == "update_context" and session.last_shown and any(

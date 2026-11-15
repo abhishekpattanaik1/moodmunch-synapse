@@ -13,12 +13,9 @@ pip install -r requirements.txt
 cp .env.example .env               # Windows: copy .env.example .env   then edit it
 ```
 
-**Step 1 – prove it works with zero dependencies on any LLM/API** (rules-only mode):
-```bash
-python -m unittest discover -s tests -v      # 34 tests, fully offline
-LLM_PROVIDER=mock WEATHER_MODE=fixture python chat_cli.py
-```
-(Windows PowerShell: `$env:LLM_PROVIDER="mock"; $env:WEATHER_MODE="fixture"; python chat_cli.py`)
+**An LLM provider is required.** Configure `.streamlit/secrets.toml` with
+`LLM_PROVIDER = "openrouter"`, `OPENROUTER_API_KEY`, and your `LLM_MODEL`.
+There is no offline dialogue parser or mock application mode.
 
 **Step 2 – add the real pieces** by editing `.env`:
 ```
@@ -90,7 +87,7 @@ on a dish. Without a photo each dish gets a coloured emoji disc. Use photos you 
 ## 3. Evaluation (31 multi-turn scenarios)
 
 ```bash
-python -m eval.run_eval                       # multi-agent, offline & deterministic
+python -m eval.run_eval                       # multi-agent; calls the configured LLM
 LLM_PROVIDER=ollama python -m eval.run_eval --baseline   # multi-agent (LLM) vs single-agent baseline
 python -m eval.run_eval --only B02 --verbose
 ```
@@ -124,8 +121,7 @@ moodmunch/ui.py        CSS theme + HTML builders for the UI
 ```
 
 ## 6. What has and hasn't been verified
-Verified offline (rules-only mode, fixture weather, built-in graph runner): all 40 unit tests and all 31 scenarios pass with 0 constraint violations; a deliberately misbehaving fake LLM (recommends an allergen, a hallucinated dish and false claims) is contained by the Critic.
-**Not yet exercised against real services:** the photo downloader (this sandbox blocks image sites; its license filter, candidate picking and crop are unit-tested offline), live OpenWeather, a real LLM (Ollama/Groq/…), the installed `langgraph` package, and the live Streamlit app. (The UI components were rendered once in a static preview to check layout, but the CSS that restyles Streamlit's own widgets — the pill tabs and bordered cards — depends on your Streamlit version, so check it in the browser.) Expect to spend a little time tuning prompts for your chosen small model; run `python -m eval.run_eval` with the LLM on to see where it differs from the rules-only baseline.
+Tests cover typed model outputs, constraint enforcement, critic rejection, and UI behavior using model-response fixtures. Live model behavior requires separate integration checks.
 
 ## Secrets for development and Community Cloud
 
@@ -145,3 +141,11 @@ read the local secrets file directly. Each setting is resolved in this order:
 process environment, secrets, `.env`, then built-in defaults. Use each key once.
 Restart the app after changing secrets, since the application resource is cached.
 Python 3.11 or later is required for TOML support.
+
+## LLM dialogue understanding
+
+With OpenRouter enabled, Dialogue uses the model to interpret every chat message,
+including confirmations and follow-ups. It does not run the regex parser or
+silently fall back to it. If interpretation fails, the app asks the user to retry.
+Structured validation, catalog constraints, Critic checks, and the pending-order
+state remain enforced in code. The legacy offline parser has been removed. Tests use explicit model-response fixtures instead of a runtime parser.

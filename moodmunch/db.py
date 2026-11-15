@@ -132,6 +132,25 @@ class Database:
         return {"order_id": order_id, "dish_id": dish_id, "dish_name": dish_name, "price": price,
                 "address": address, "payment": payment, "status": "Confirmed (Simulated)"}
 
+    def place_orders(self, user_id, dishes, address, payment) -> List[Dict[str, Any]]:
+        """Persist a confirmed basket atomically; never leave a partial order."""
+        day = datetime.now().strftime("%Y%m%d")
+        orders = []
+        with self._conn() as c:
+            try:
+                for dish in dishes:
+                    n = c.execute("SELECT COUNT(*) FROM orders WHERE order_id LIKE ?", (f"MM{day}-%",)).fetchone()[0]
+                    order_id = f"MM{day}-{n + 1:03d}"
+                    status = "Confirmed (Simulated)"
+                    c.execute("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?)",
+                              (order_id, user_id, dish.id, dish.name, dish.price, address, payment, status, time.time()))
+                    orders.append({"order_id": order_id, "dish_id": dish.id, "dish_name": dish.name,
+                                   "price": dish.price, "address": address, "payment": payment, "status": status})
+            except Exception:
+                c.rollback()
+                raise
+        return orders
+
     def list_orders(self, user_id: str) -> List[Dict[str, Any]]:
         with self._conn() as c:
             rows = c.execute(

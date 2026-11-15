@@ -41,14 +41,14 @@ class TestSecretSettings(unittest.TestCase):
         self.assertEqual(settings.openweather_api_key, "fake-cloud-weather")
 
     def test_environment_overrides_secrets(self):
-        with patch.dict(os.environ, {"LLM_PROVIDER": "mock", "WEATHER_MODE": "fixture"}):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "groq", "WEATHER_MODE": "fixture"}):
             settings = get_settings({"LLM_PROVIDER": "openai", "WEATHER_MODE": "live"})
-        self.assertEqual(settings.llm_provider, "mock")
+        self.assertEqual(settings.llm_provider, "groq")
         self.assertEqual(settings.weather_mode, "fixture")
 
     def test_missing_secrets_uses_defaults(self):
         settings = get_settings()
-        self.assertEqual(settings.llm_provider, "mock")
+        self.assertEqual(settings.llm_provider, "openrouter")
         self.assertIsNone(settings.llm_api_key)
 
     def test_invalid_local_secrets_are_not_silently_ignored(self):

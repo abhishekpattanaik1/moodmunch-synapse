@@ -244,8 +244,11 @@ if page == PAGES[0]:
                         # conversation even when the cards are outside the panel.
                         st.markdown(m["content"])
                         if i == last and session.pending_order:
-                            d = app.catalog[session.pending_order["dish_id"]]
-                            st.markdown(ui.order_summary(d, session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
+                            ids = session.pending_order.get("dish_ids") or [session.pending_order["dish_id"]]
+                            for did in ids:
+                                st.markdown(ui.order_summary(app.catalog[did], session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
+                            if len(ids) > 1:
+                                st.markdown(f"**Total: ₹{sum(app.catalog[did].price for did in ids)}**")
                             b1, b2 = st.columns([1.5, 1])
                             if b1.button("✅ Confirm order", key=f"yes{m['turn']}", type="primary", use_container_width=True):
                                 queue("yes")

@@ -2,8 +2,7 @@
 
 OpenAI, Groq, Gemini, OpenRouter and a local Ollama server all expose the
 OpenAI chat-completions protocol, so we use the single `openai` SDK with a
-different base_url. `LLM_PROVIDER=mock` disables the LLM entirely and the
-agents fall back to deterministic rules (used by tests and offline demos).
+different base_url. All chat understanding requires a configured LLM provider.
 """
 from __future__ import annotations
 
@@ -52,15 +51,15 @@ class LLMClient:
 
     @property
     def enabled(self) -> bool:
-        return self.s.llm_provider != "mock"
+        return True
 
     @property
     def label(self) -> str:
-        return "rules only (no LLM)" if not self.enabled else f"{self.s.llm_provider}:{self.s.llm_model}"
+        return f"{self.s.llm_provider}:{self.s.llm_model}"
 
     def _get_client(self):
         if self._client is None:
-            from openai import OpenAI  # imported lazily so mock mode needs no SDK
+            from openai import OpenAI  # imported lazily
 
             self._client = OpenAI(
                 api_key=self.s.llm_api_key or "missing-key",
@@ -80,8 +79,6 @@ class LLMClient:
         max_tokens: int = 600,
         temperature: float = 0.2,
     ) -> str:
-        if not self.enabled:
-            raise LLMError("LLM disabled (LLM_PROVIDER=mock)")
         msgs = list(messages or [])
         if system:
             msgs.insert(0, {"role": "system", "content": system})

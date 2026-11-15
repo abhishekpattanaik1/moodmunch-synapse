@@ -17,12 +17,15 @@ class TestRecommenderChat(unittest.TestCase):
 
             def complete_json(self, system, user, **kwargs):
                 if "SHORTLIST:" not in user:
-                    raise LLMError("Use the rule parser")
+                    return {"intent": "recommend", "updates": [
+                        {"field": "diet", "op": "set", "value": "vegetarian"},
+                        {"field": "needs", "op": "set", "value": ["light"]},
+                        {"field": "budget", "op": "set", "value": 200}]}
                 self.prompts.append(user)
                 return {"picks": []}  # use the deterministic recommendation
 
         llm = CaptureLLM()
-        app = MoodMunch(settings=replace(get_settings(), llm_provider="mock"), db=Database(":memory:"),
+        app = MoodMunch(settings=replace(get_settings(), llm_provider="openrouter"), db=Database(":memory:"),
                         llm=llm, weather_provider=fixture_weather)
         session = app.new_session("chat-test", "Pune")
         app.chat(session, "Suggest vegetarian comfort food")
@@ -33,14 +36,17 @@ class TestRecommenderChat(unittest.TestCase):
         self.assertEqual(session.ctx.diet, "vegetarian")
         self.assertEqual(session.ctx.budget, 200)
 
-    def test_more_request_also_applies_chat_constraints(self):
-        app = MoodMunch(settings=replace(get_settings(), llm_provider="mock"), db=Database(":memory:"),
-                        weather_provider=fixture_weather)
-        session = app.new_session("more-test", "Pune")
-        app.chat(session, "Suggest food")
-        result = app.chat(session, "Show more vegetarian food under 200")
-        self.assertEqual(session.ctx.diet, "vegetarian")
-        self.assertEqual(session.ctx.budget, 200)
+    def test_more_request_applies_model_constraints(self):
+        from unittest.mock import Mock
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = [
+            {"intent": "more", "updates": [
+                {"field": "diet", "op": "set", "value": "vegetarian"},
+                {"field": "budget", "op": "set", "value": 200}]},
+            {"picks": []},
+        ]
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        result = app.chat(app.new_session("more-test", "Pune"), "Show more vegetarian food under 200")
         self.assertTrue(result.cards)
         for card in result.cards:
             self.assertIn(app.catalog[card["id"]].diet, ("vegan", "vegetarian"))

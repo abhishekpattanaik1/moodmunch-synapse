@@ -3,8 +3,8 @@
 idle --select--> pending --confirm--> placed
                     |--decline--> idle
 
-An order is only ever placed from the `pending` state on an explicit, rule-verified
-"yes". Allergy/diet safety is re-checked at both selection and confirmation,
+An order is only ever placed from the `pending` state after confirmation
+interpreted by the LLM Dialogue agent. Allergy/diet safety is re-checked at both selection and confirmation,
 because the user may have changed their constraints in between.
 """
 from __future__ import annotations
@@ -14,7 +14,6 @@ from typing import Any, Dict, List
 from ..db import Database
 from ..filters import violations
 from ..schemas import Dish, Parsed, Session, UserContext
-from .dialogue import resolve_dish_ref, rule_parse
 
 BLOCKING = {"allergen", "diet"}  # these refuse an order outright; others only warn
 
@@ -40,41 +39,39 @@ def handle(
 
     if intent == "decline":
         if session.pending_order:
-            dish = catalog.get(session.pending_order["dish_id"])
-            name = dish.name if dish else "the selected dish"
+            name = ", ".join(catalog[i].name if i in catalog else "the selected dish"
+                             for i in pending_ids(session.pending_order))
             session.pending_order = None
             return {"outcome": "order_cancelled", "data": {"dish": name}}
         return {"outcome": "nothing_to_cancel", "data": {}}
 
     if intent == "confirm":
-        if rule_parse(message).intent != "confirm":
-            return {"outcome": "unknown_dish", "data": {
-                "problem": "Reply yes to confirm the pending order or no to cancel."}}
+        if parsed.source != "llm":
+            return {"outcome": "unknown_dish", "data": {"problem": "Please confirm the order through chat."}}
         return _confirm(session, catalog, db)
 
-    ref_text = parsed.dish_ref or message
-    dish_id, ambiguous, problem = resolve_dish_ref(ref_text, session.last_shown, catalog)
+    dish_id = parsed.dish_ref if parsed.dish_ref in catalog else None
+    ambiguous, problem = [], None
     if dish_id is None and not ambiguous and not problem and session.last_ordered and intent in ("favorite", "feedback"):
         dish_id = session.last_ordered  # "rate it 4 stars" right after ordering
 
     if intent == "select_dish":
-        if dish_id is None and not ambiguous and not problem and session.pending_order:
-            dish_id = session.pending_order["dish_id"]  # repeat the preview; never implicitly confirm
-        if ambiguous:
-            return {"outcome": "ambiguous_dish", "data": {"ids": ambiguous}}
-        if dish_id is None:
-            return {"outcome": "unknown_dish", "data": {"problem": problem}}
-        dish = catalog.get(dish_id)
-        if dish is None:
-            session.pending_order = None
-            return {"outcome": "unknown_dish", "data": {"problem": "That dish is no longer available."}}
-        blocked = blocking_violations(dish, ctx)
-        if blocked:
-            return {"outcome": "order_refused",
-                    "data": {"dish_id": dish_id, "reasons": [v.detail for v in blocked]}}
-        session.pending_order = {"dish_id": dish_id}
-        return {"outcome": "order_pending",
-                "data": {"dish_id": dish_id, "warnings": _warnings(dish, ctx)}}
+        ids = parsed.dish_refs or ([parsed.dish_ref] if parsed.dish_ref else [])
+        if not ids and session.pending_order:
+            ids = pending_ids(session.pending_order)
+        ids = list(dict.fromkeys(ids))
+        if not ids:
+            return {"outcome": "unknown_dish", "data": {"problem": "Which dishes would you like? Ask for recommendations first, then you can order all of them."}}
+        for did in ids:
+            if did not in catalog:
+                return {"outcome": "unknown_dish", "data": {"problem": "One of those dishes is unavailable. Please choose from the current menu."}}
+            blocked = blocking_violations(catalog[did], ctx)
+            if blocked:
+                session.pending_order = None
+                return {"outcome": "order_refused", "data": {"dish_id": did, "reasons": [v.detail for v in blocked]}}
+        session.pending_order = {"dish_id": ids[0], "dish_ids": ids}
+        return {"outcome": "order_pending", "data": {"dish_id": ids[0], "dish_ids": ids,
+                "warnings": [warning for did in ids for warning in _warnings(catalog[did], ctx)]}}
 
     if intent == "favorite":
         if dish_id is None:
@@ -92,21 +89,24 @@ def handle(
     return {"outcome": "noop", "data": {}}
 
 
+def pending_ids(pending: Dict[str, Any]) -> List[str]:
+    return pending.get("dish_ids") or [pending["dish_id"]]
+
+
 def _confirm(session: Session, catalog: Dict[str, Dish], db: Database) -> Dict[str, Any]:
-    pending = session.pending_order
-    if not pending:
+    if not session.pending_order:
         return {"outcome": "nothing_to_confirm", "data": {}}
-    dish = catalog.get(pending["dish_id"])
-    if dish is None:
-        session.pending_order = None
-        return {"outcome": "unknown_dish", "data": {"problem": "That dish is no longer available."}}
-    blocked = blocking_violations(dish, session.ctx)
-    if blocked:  # constraints changed since selection
-        session.pending_order = None
-        return {"outcome": "order_refused",
-                "data": {"dish_id": dish.id, "reasons": [v.detail for v in blocked]}}
-    order = db.place_order(session.user_id, dish.id, dish.name, dish.price, session.ctx.address,
-                           session.ctx.payment)
+    ids = pending_ids(session.pending_order)
+    for did in ids:
+        dish = catalog.get(did)
+        if dish is None:
+            session.pending_order = None
+            return {"outcome": "unknown_dish", "data": {"problem": "A selected dish is no longer available. Nothing was ordered."}}
+        blocked = blocking_violations(dish, session.ctx)
+        if blocked:
+            session.pending_order = None
+            return {"outcome": "order_refused", "data": {"dish_id": did, "reasons": [v.detail for v in blocked]}}
+    orders = db.place_orders(session.user_id, [catalog[did] for did in ids], session.ctx.address, session.ctx.payment)
     session.pending_order = None
-    session.last_ordered = dish.id
-    return {"outcome": "order_placed", "data": {"order": order}}
+    session.last_ordered = ids[-1]
+    return {"outcome": "order_placed", "data": {"order": orders[0], "orders": orders}}
