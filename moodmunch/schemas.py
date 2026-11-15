@@ -151,6 +151,7 @@ class Parsed:
     intent: str = "other"
     updates: List[Update] = field(default_factory=list)
     dish_ref: Optional[str] = None
+    dish_refs: List[str] = field(default_factory=list)
     rating: Optional[int] = None
     comment: Optional[str] = None
     source: str = "rules"  # rules | llm | llm+rules

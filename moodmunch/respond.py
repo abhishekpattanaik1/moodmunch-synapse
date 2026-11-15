@@ -107,18 +107,20 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         parts.append(msg)
 
     elif outcome == "order_pending":
-        d = catalog[data["dish_id"]]
+        dishes = [catalog[i] for i in data.get("dish_ids", [data["dish_id"]])]
         ctx = session.ctx
-        msg = (f"Ready to order **{d.name}** (₹{d.price}).\n"
+        selection = ", ".join(f"**{d.name}** (₹{d.price})" for d in dishes)
+        msg = (f"Ready to order {selection}. Total: **₹{sum(d.price for d in dishes)}**.\n"
                f"Delivery: {ctx.address or 'default address (simulated)'} · Payment: {ctx.payment}\n")
         for w in data.get("warnings") or []:
             msg += f"⚠️ Heads-up: {w}.\n"
         msg += "This is a **simulated** order. Reply **yes** to confirm or **no** to cancel."
         parts.append(msg)
     elif outcome == "order_placed":
-        o = data["order"]
-        parts.append(f"✅ Order placed (simulated)! **{o['dish_name']}** · ₹{o['price']} · Order ID `{o['order_id']}`.\n"
-                     "Estimated delivery: 30 mins. You can rate it any time, e.g. *rate it 4 stars*.")
+        orders = data.get("orders") or [data["order"]]
+        parts.append("✅ Order placed (simulated)!\n\n" + "\n\n".join(
+            f"**{o['dish_name']}** · ₹{o['price']} · Order ID `{o['order_id']}`" for o in orders)
+            + f"\n\nTotal: **₹{sum(o['price'] for o in orders)}**. Estimated delivery: 30 mins.")
     elif outcome == "order_cancelled":
         parts.append(f"Okay, I cancelled the order for {data['dish']}. Nothing was ordered.")
     elif outcome == "order_refused":
@@ -158,6 +160,8 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         else:
             err = weather.error if weather is not None and weather.error else "no city given"
             parts.append(f"I couldn't get the weather ({err}). Tell me your city, e.g. *I'm in Delhi*.")
+    elif intent == "llm_error":
+        parts.append("I couldn't reach or understand the language model's response. Please try your message again. I haven't changed your preferences or placed an order.")
     elif intent == "greet":
         parts.append("Hi! I'm **MoodMunch** 🍜 — I suggest meals based on the weather, your tastes and your budget.\n\n" + HELP)
     elif intent == "thanks":

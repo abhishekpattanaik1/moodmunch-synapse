@@ -10,9 +10,20 @@ from unittest.mock import patch
 class TestChatRecommendations(unittest.TestCase):
     def test_guided_and_free_text_recommendations_are_visible(self):
         from streamlit.testing.v1 import AppTest
-        with patch.dict(os.environ, {"DB_PATH": ":memory:", "LLM_PROVIDER": "mock",
+        from unittest.mock import Mock
+        llm = Mock(enabled=True)
+        def response(system, user, **kwargs):
+            if "SHORTLIST:" in user:
+                return {"picks": []}
+            return {"intent": "recommend", "updates": [
+                {"field": "diet", "op": "set", "value": "vegan"},
+                {"field": "budget", "op": "set", "value": 200}]}
+        llm.complete_json.side_effect = response
+        with patch("moodmunch.service.get_llm", return_value=llm), patch.dict(os.environ, {"DB_PATH": ":memory:", "LLM_PROVIDER": "openrouter",
                                     "WEATHER_MODE": "fixture"}):
-            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"))
+            app.secrets["LLM_PROVIDER"] = "openrouter"
+            app.run()
             app.button(key="moody_launcher").click().run()
             app.selectbox(key="meal_city").select("Pune")
             next(b for b in app.button if b.label == "Find my meal").click().run()

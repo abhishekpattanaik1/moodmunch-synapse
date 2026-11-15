@@ -84,7 +84,7 @@ def send(text: str) -> None:
 
 
 # ---------------------------------------------------------------- top bar
-c_logo, c_city, c_wx, c_new = st.columns([2.2, 2.4, 3, 1.3], vertical_alignment="center")
+c_logo, c_city, c_wx = st.columns([2.2, 2.4, 3], vertical_alignment="center")
 with c_logo:
     st.markdown(ui.logo(), unsafe_allow_html=True)
 with c_city:
@@ -100,12 +100,6 @@ with c_city:
 weather = current_weather()
 with c_wx:
     st.markdown(ui.weather_chip(weather), unsafe_allow_html=True)
-with c_new:
-    if st.button("＋ New chat", use_container_width=True):
-        st.session_state.session = app.new_session(user_id="demo")
-        st.session_state.messages = []
-        st.rerun()
-
 if st.session_state.get("nav_to"):  # set by buttons on other pages; must happen before the radio is created
     st.session_state.page = st.session_state.pop("nav_to")
 page = st.radio("Navigate", PAGES, horizontal=True, label_visibility="collapsed", key="page")
@@ -177,15 +171,31 @@ if page == PAGES[0]:
         if not chat_open:
             st.markdown(ui.section("Meet your chef", "A good meal starts with a little conversation."), unsafe_allow_html=True)
         st.markdown(ui.chef_launcher_style(compact=chat_open), unsafe_allow_html=True)
-        if st.button("Close chat" if chat_open else "Chat with Chef Moody",
-                     key="moody_launcher", help="Open or close your conversation with Chef Moody",
-                     use_container_width=True):
-            st.session_state.chat_open = not chat_open
-            st.rerun()
+        controls = st.columns(2) if chat_open else [st.container()]
+        with controls[0]:
+            if st.button("Close chat" if chat_open else "Chat with Chef Moody",
+                         key="moody_launcher", help="Open or close your conversation with Chef Moody",
+                         use_container_width=True):
+                st.session_state.chat_open = not chat_open
+                st.rerun()
+        if chat_open:
+            with controls[1]:
+                if st.button("＋ New chat", key="new_chat", use_container_width=True):
+                    st.session_state.session = app.new_session(user_id=session.user_id)
+                    st.session_state.messages = []
+                    st.session_state.queued = None
+                    for key in list(st.session_state):
+                        if key.startswith("meal_") or key in ("moody_message", "celebrate"):
+                            st.session_state.pop(key, None)
+                    st.rerun()
     if chat_open:
         with chat, st.container(border=True):
             portrait = str(ui.ROOT / "assets" / "agents" / "moody-chef.png")
             st.markdown(ui.agent_header(), unsafe_allow_html=True)
+            if not msgs:
+                with st.chat_message("assistant", avatar=portrait):
+                    st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
+                                "Choose your city, mood, food, and budget below — I'll check the weather and find your next meal.")
             guided_prompt = None
             with st.expander("Find a meal · choose your mood", expanded=not msgs):
                 st.caption("Choose below. I'll check your city's weather automatically.")
@@ -225,10 +235,6 @@ if page == PAGES[0]:
                         guided_prompt = (f"Suggest {MOOD_OPTIONS[mood][1]} in {chosen_city}. "
                                          f"Food preference: {food}. Cuisine: {cuisine}. Budget under ₹{int(budget)}.")
             with st.container(height=340, border=False):
-                if not msgs:
-                    with st.chat_message("assistant", avatar=portrait):
-                        st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
-                                    "Choose your city, mood, food, and budget above — I'll check the weather and find your next meal.")
                 for i, m in enumerate(msgs):
                     with st.chat_message(m["role"], avatar=portrait if m["role"] == "assistant" else "🙂"):
                         if m["role"] == "user":
@@ -238,8 +244,11 @@ if page == PAGES[0]:
                         # conversation even when the cards are outside the panel.
                         st.markdown(m["content"])
                         if i == last and session.pending_order:
-                            d = app.catalog[session.pending_order["dish_id"]]
-                            st.markdown(ui.order_summary(d, session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
+                            ids = session.pending_order.get("dish_ids") or [session.pending_order["dish_id"]]
+                            for did in ids:
+                                st.markdown(ui.order_summary(app.catalog[did], session.ctx.address, session.ctx.payment), unsafe_allow_html=True)
+                            if len(ids) > 1:
+                                st.markdown(f"**Total: ₹{sum(app.catalog[did].price for did in ids)}**")
                             b1, b2 = st.columns([1.5, 1])
                             if b1.button("✅ Confirm order", key=f"yes{m['turn']}", type="primary", use_container_width=True):
                                 queue("yes")

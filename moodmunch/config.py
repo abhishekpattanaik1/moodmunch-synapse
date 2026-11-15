@@ -70,8 +70,10 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
     def setting(key: str, default: Optional[str] = None) -> Optional[str]:
         return values.get(key, default)
 
-    provider = setting("LLM_PROVIDER", "mock").strip().lower()
-    preset = PRESETS.get(provider, {})
+    provider = setting("LLM_PROVIDER", "openrouter").strip().lower()
+    if provider not in PRESETS:
+        raise ValueError("Unsupported LLM_PROVIDER; configure a supported LLM provider such as openrouter")
+    preset = PRESETS[provider]
     model = setting("LLM_MODEL") or preset.get("model", "")
     base_url = setting("LLM_BASE_URL") or preset.get("base_url")
     key_env = preset.get("key_env")
