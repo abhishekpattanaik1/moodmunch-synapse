@@ -229,6 +229,8 @@ if page == PAGES[0]:
                         # they do not depend on the dialogue parser extracting them.
                         ctx = session.ctx.copy()
                         ctx.city, ctx.diet, ctx.budget = chosen_city, DIET_OPTIONS[food], int(budget)
+                        ctx.item_type = None
+                        ctx.serving_temperature = None
                         ctx.cuisines = [] if cuisine == "Any cuisine" else [cuisine]
                         ctx.needs = [MOOD_OPTIONS[mood][0]]
                         session.ctx = ctx
@@ -369,14 +371,20 @@ elif page == PAGES[5]:
 else:
     st.markdown(ui.section("About MoodMunch", "Six cooperating agents, one shared context"), unsafe_allow_html=True)
     st.markdown("""
-1. **Dialogue** — understands the message (LLM with a rule-based safety net) and routes it.
+1. **Dialogue** — uses the LLM to understand intent, preferences and dish references.
 2. **Weather** — fetches timestamped OpenWeather evidence (cached, with graceful fallback).
 3. **Preference** — owns the shared context; saves lasting preferences, keeps chat-only ones temporary.
 4. **Recommender** — hard filters in code (allergies, diet, budget…), then ranking, then optional LLM wording.
-5. **Critic** — independently re-verifies every pick (real dish? safe? true claims?) and can send it back.
+5. **Critic** — checks catalog and dietary constraints, then uses LLM inference to review explanation claims.
 6. **Order** — simulated order state machine; nothing is ordered without an explicit *yes*.
 
 Allergies and diet are enforced in code, never left to the model.
 """)
     st.caption(f"LLM: {app.llm.label} · orchestration: {app.engine} · weather mode: {app.settings.weather_mode} · "
                f"LLM calls this run: {app.llm.calls} (tokens in/out: {app.llm.prompt_tokens}/{app.llm.completion_tokens})")
+
+# Attribution for the real photographs used throughout the catalog.
+photo_credits = ui.ASSET_DIR / "CREDITS.md"
+if photo_credits.exists():
+    with st.expander("Food photo credits"):
+        st.markdown(photo_credits.read_text(encoding="utf-8"))

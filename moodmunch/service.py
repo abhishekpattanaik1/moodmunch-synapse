@@ -1,4 +1,4 @@
-"""Public entry point: create sessions and chat. UI, CLI, tests and the evaluation all use this."""
+"""Public entry point: create sessions and chat. The UI, tests and evaluation use this."""
 from __future__ import annotations
 
 import time
@@ -23,7 +23,6 @@ class MoodMunch:
         llm: Optional[LLMClient] = None,
         catalog: Optional[Dict[str, Dish]] = None,
         weather_provider: Optional[Callable[[Optional[str]], Weather]] = None,
-        prefer_langgraph: bool = True,
     ):
         self.settings = settings or get_settings()
         self.db = db or Database(self.settings.db_path)
@@ -31,7 +30,7 @@ class MoodMunch:
         self.catalog = catalog or load_catalog()
         self.weather_provider = weather_provider or default_provider(self.settings)
         self.deps = Deps(self.db, self.llm, self.catalog, self.settings, self.weather_provider)
-        self.graph = build_graph(self.deps, prefer_langgraph)
+        self.graph = build_graph(self.deps)
 
     @property
     def engine(self) -> str:

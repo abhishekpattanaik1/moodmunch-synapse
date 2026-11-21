@@ -1,0 +1,558 @@
+{
+  "dal_khichdi": {
+    "title": "File:MoongDal Khichdi.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/MoongDal_Khichdi.jpg/960px-MoongDal_Khichdi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:MoongDal_Khichdi.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Mrudit161187",
+    "dish_name": "Moong Dal Khichdi"
+  },
+  "paneer_tikka_bowl": {
+    "id": "paneer_tikka_bowl",
+    "title": "File:Paneer tikka.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APaneer_tikka.jpg",
+    "author": "Meghana Mohanty",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Paneer Tikka Bowl",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Paneer_tikka.jpg/960px-Paneer_tikka.jpg"
+  },
+  "hot_sour_soup_veg": {
+    "id": "hot_sour_soup_veg",
+    "title": "File:Hot & sour veg soup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AHot_%26_sour_veg_soup.jpg",
+    "author": "Raamsanjay",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Veg Hot & Sour Soup",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Hot_%26_sour_veg_soup.jpg/960px-Hot_%26_sour_veg_soup.jpg"
+  },
+  "masala_oats": {
+    "title": "File:Homemade masala oats India.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Homemade_masala_oats_India.jpg/960px-Homemade_masala_oats_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Homemade_masala_oats_India.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Status 401",
+    "dish_name": "Masala Oats"
+  },
+  "chicken_biryani": {
+    "title": "File:Chicken Dum Biryani 03.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Chicken_Dum_Biryani_03.jpg/960px-Chicken_Dum_Biryani_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Chicken_Dum_Biryani_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vis M",
+    "dish_name": "Chicken Biryani"
+  },
+  "chole_bhature": {
+    "title": "File:Spicy Chole Bhature 2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Spicy_Chole_Bhature_2.jpg/960px-Spicy_Chole_Bhature_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Spicy_Chole_Bhature_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Satyajit Dhawale (Satyajit888)",
+    "dish_name": "Chole Bhature"
+  },
+  "veg_hakka_noodles": {
+    "id": "veg_hakka_noodles",
+    "title": "File:Vegetable Hakka Noodles.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVegetable_Hakka_Noodles.jpg",
+    "author": "Sannidhishetty",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Veg Hakka Noodles",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Vegetable_Hakka_Noodles.jpg/960px-Vegetable_Hakka_Noodles.jpg"
+  },
+  "chicken_manchow_soup": {
+    "id": "chicken_manchow_soup",
+    "title": "File:Chicken Manchow Soup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AChicken_Manchow_Soup.jpg",
+    "author": "DsouzaSohan",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Chicken Manchow Soup",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Chicken_Manchow_Soup.jpg/960px-Chicken_Manchow_Soup.jpg"
+  },
+  "watermelon_salad": {
+    "id": "watermelon_salad",
+    "title": "File:Watermelon Vegan Feta Salad (10695235746).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AWatermelon_Vegan_Feta_Salad_%2810695235746%29.jpg",
+    "author": "Stephanie from Austin TX",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Watermelon Mint Salad",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Watermelon_Vegan_Feta_Salad_%2810695235746%29.jpg/960px-Watermelon_Vegan_Feta_Salad_%2810695235746%29.jpg"
+  },
+  "curd_rice": {
+    "title": "File:Plain Curd Rice.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Plain_Curd_Rice.jpg/960px-Plain_Curd_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Plain_Curd_Rice.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "5boi38",
+    "dish_name": "Curd Rice Bowl"
+  },
+  "egg_fried_rice": {
+    "title": "File:Fried Rice with Egg and Dalmote.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Fried_Rice_with_Egg_and_Dalmote.jpg/960px-Fried_Rice_with_Egg_and_Dalmote.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Fried_Rice_with_Egg_and_Dalmote.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Gaurav Dhwaj Khadka",
+    "dish_name": "Egg Fried Rice"
+  },
+  "veg_spring_rolls": {
+    "id": "veg_spring_rolls",
+    "title": "File:VegetableSpringRolls.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVegetableSpringRolls.JPG",
+    "author": "Raysonho @ Open Grid Scheduler / Grid Engine",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Veg Spring Rolls",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/VegetableSpringRolls.JPG/960px-VegetableSpringRolls.JPG"
+  },
+  "kung_pao_chicken": {
+    "title": "File:2016-08-14 Kung Pao Chicken dish in Beijing anagoria.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/2016-08-14_Kung_Pao_Chicken_dish_in_Beijing_anagoria.jpg/960px-2016-08-14_Kung_Pao_Chicken_dish_in_Beijing_anagoria.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:2016-08-14_Kung_Pao_Chicken_dish_in_Beijing_anagoria.jpg",
+    "license": "CC BY 3.0",
+    "author": "Anagoria",
+    "dish_name": "Kung Pao Chicken"
+  },
+  "garlic_prawn_noodles": {
+    "id": "garlic_prawn_noodles",
+    "title": "File:Prawn and noodle soup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APrawn_and_noodle_soup.jpg",
+    "author": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "dish_name": "Garlic Prawn Noodles",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Prawn_and_noodle_soup.jpg/960px-Prawn_and_noodle_soup.jpg"
+  },
+  "pasta_arrabbiata": {
+    "id": "pasta_arrabbiata",
+    "title": "File:Penne Arrabbiata.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APenne_Arrabbiata.jpg",
+    "author": "Petar Milošević",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Pasta Arrabbiata",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Penne_Arrabbiata.jpg/960px-Penne_Arrabbiata.jpg"
+  },
+  "thai_green_curry": {
+    "id": "thai_green_curry",
+    "title": "File:Green curry.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AGreen_curry.jpg",
+    "author": "yoppy from Kawasaki, Kanagawa, Japan",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Thai Green Curry",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Green_curry.jpg/960px-Green_curry.jpg"
+  },
+  "tom_yum_soup": {
+    "title": "File:Tom Yum Soup with Mushroom - Easythaiger 2026-04-21.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Tom_Yum_Soup_with_Mushroom_-_Easythaiger_2026-04-21.jpg/960px-Tom_Yum_Soup_with_Mushroom_-_Easythaiger_2026-04-21.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Tom_Yum_Soup_with_Mushroom_-_Easythaiger_2026-04-21.jpg",
+    "license": "CC0",
+    "author": "Andy Li",
+    "dish_name": "Tom Yum Soup"
+  },
+  "margherita_pizza": {
+    "title": "File:Piante Margherita Pizza Slice.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Piante_Margherita_Pizza_Slice.jpg/960px-Piante_Margherita_Pizza_Slice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Piante_Margherita_Pizza_Slice.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Aspensmonster",
+    "dish_name": "Margherita Pizza"
+  },
+  "falafel_wrap": {
+    "title": "File:Falafel Melt Wrap - We Love Falafel 2023-09-27.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Falafel_Melt_Wrap_-_We_Love_Falafel_2023-09-27.jpg/960px-Falafel_Melt_Wrap_-_We_Love_Falafel_2023-09-27.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Falafel_Melt_Wrap_-_We_Love_Falafel_2023-09-27.jpg",
+    "license": "CC0",
+    "author": "Andy Li",
+    "dish_name": "Falafel Wrap"
+  },
+  "pad_thai": {
+    "id": "pad_thai",
+    "title": "File:Pad thai.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APad_thai.jpg",
+    "author": "en:User:BenFrantzDale",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "dish_name": "Pad Thai",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Pad_thai.jpg/960px-Pad_thai.jpg"
+  },
+  "veg_burrito_bowl": {
+    "id": "veg_burrito_bowl",
+    "title": "File:Burrito Bowl.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Burrito_Bowl.jpg",
+    "author": "乾隆帝",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "dish_name": "Veg Burrito Bowl",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Burrito_Bowl.jpg/960px-Burrito_Bowl.jpg"
+  },
+  "chicken_tacos": {
+    "id": "chicken_tacos",
+    "title": "File:Chicken tacos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AChicken_tacos.jpg",
+    "author": "Kylam2002",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Chicken Tacos",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Chicken_tacos.jpg/960px-Chicken_tacos.jpg"
+  },
+  "miso_ramen": {
+    "id": "miso_ramen",
+    "title": "File:Vegetable Miso Ramen - Shogun Ramen 2023-10-11.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Miso_Ramen_-_Shogun_Ramen_2023-10-11.jpg",
+    "author": "Andy Li",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Miso Ramen",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Vegetable_Miso_Ramen_-_Shogun_Ramen_2023-10-11.jpg/960px-Vegetable_Miso_Ramen_-_Shogun_Ramen_2023-10-11.jpg"
+  },
+  "classic_burger": {
+    "title": "File:Veg. Burger.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Veg._Burger.JPG/960px-Veg._Burger.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:Veg._Burger.JPG",
+    "license": "CC BY-SA 4.0",
+    "author": "Ravi Talwar",
+    "dish_name": "Classic Veg Burger"
+  },
+  "greek_salad": {
+    "title": "File:20240428 Greek Salad Restaurant Elia anagoria.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/20240428_Greek_Salad_Restaurant_Elia_anagoria.jpg/960px-20240428_Greek_Salad_Restaurant_Elia_anagoria.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "page": "https://commons.wikimedia.org/wiki/File:20240428_Greek_Salad_Restaurant_Elia_anagoria.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Anagoria",
+    "dish_name": "Greek Salad"
+  },
+  "creamy_alfredo_pasta": {
+    "id": "creamy_alfredo_pasta",
+    "title": "File:Fettuccine Alfredo.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AFettuccine_Alfredo.jpg",
+    "author": "Robert Banh",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Creamy Alfredo Pasta",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Fettuccine_Alfredo.jpg/960px-Fettuccine_Alfredo.jpg"
+  },
+  "minestrone_soup": {
+    "id": "minestrone_soup",
+    "title": "File:Italian minestrone soup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AItalian_minestrone_soup.jpg",
+    "author": "Katelikesbees",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Minestrone Soup",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Italian_minestrone_soup.jpg/960px-Italian_minestrone_soup.jpg"
+  },
+  "pesto_pasta_salad": {
+    "id": "pesto_pasta_salad",
+    "title": "File:Pesto Pasta Salad.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APesto_Pasta_Salad.jpg",
+    "author": "Whitney from Chicago, IL",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Pesto Pasta Salad",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Pesto_Pasta_Salad.jpg/960px-Pesto_Pasta_Salad.jpg"
+  },
+  "mango_lassi": {
+    "id": "mango_lassi",
+    "title": "File:Mango lassi.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AMango_lassi.jpg",
+    "author": "Donna Alvita",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Mango Lassi",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Mango_lassi.jpg/960px-Mango_lassi.jpg"
+  },
+  "masala_dosa": {
+    "id": "masala_dosa",
+    "title": "File:Masala dosa.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AMasala_dosa.jpg",
+    "author": "https://www.flickr.com/photos/mckaysavage/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Masala Dosa",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Masala_dosa.jpg/960px-Masala_dosa.jpg"
+  },
+  "idli_sambar": {
+    "id": "idli_sambar",
+    "title": "File:Idli Sambar(South Indian).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AIdli_Sambar%28South_Indian%29.jpg",
+    "author": "Faruq Sayyed",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Idli Sambar",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Idli_Sambar%28South_Indian%29.jpg/960px-Idli_Sambar%28South_Indian%29.jpg"
+  },
+  "medu_vada": {
+    "id": "medu_vada",
+    "title": "File:Medu Vada.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AMedu_Vada.jpg",
+    "author": "Ravi Dwivedi",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Medu Vada",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Medu_Vada.jpg/960px-Medu_Vada.jpg"
+  },
+  "butter_chicken": {
+    "id": "butter_chicken",
+    "title": "File:ButterChicken.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AButterChicken.jpg",
+    "author": "Interesting009",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Butter Chicken",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/ButterChicken.jpg/960px-ButterChicken.jpg"
+  },
+  "hyderabadi_veg_biryani": {
+    "id": "hyderabadi_veg_biryani",
+    "title": "File:Vegetable Biryani.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVegetable_Biryani.JPG",
+    "author": "Miansari66",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Hyderabadi Veg Biryani",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Vegetable_Biryani.JPG/960px-Vegetable_Biryani.JPG"
+  },
+  "palak_paneer": {
+    "id": "palak_paneer",
+    "title": "File:Palakpaneer.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APalakpaneer.jpg",
+    "author": "The original uploader was Leningrad at English Wikipedia.",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "dish_name": "Palak Paneer",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Palakpaneer.jpg/960px-Palakpaneer.jpg"
+  },
+  "rajma_chawal": {
+    "id": "rajma_chawal",
+    "title": "File:Rajma Chawal.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ARajma_Chawal.jpg",
+    "author": "Ash7786",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "dish_name": "Rajma Chawal",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Rajma_Chawal.jpg/960px-Rajma_Chawal.jpg"
+  },
+  "poha": {
+    "id": "poha",
+    "title": "File:Poha, at home, Uttar Pradesh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Poha,_at_home,_Uttar_Pradesh.jpg",
+    "author": "Raunaq Afroz",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "dish_name": "Kanda Poha",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Poha%2C_at_home%2C_Uttar_Pradesh.jpg/960px-Poha%2C_at_home%2C_Uttar_Pradesh.jpg"
+  },
+  "pav_bhaji": {
+    "id": "pav_bhaji",
+    "title": "File:Pav bhaji.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3APav_bhaji.jpg",
+    "author": "Dforest",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Pav Bhaji",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Pav_bhaji.jpg/960px-Pav_bhaji.jpg"
+  },
+  "pani_puri": {
+    "id": "pani_puri",
+    "title": "File:PaaniPuri.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:PaaniPuri.jpg",
+    "author": "Foody1989",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "dish_name": "Pani Puri",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/PaaniPuri.jpg/960px-PaaniPuri.jpg"
+  },
+  "dal_makhani": {
+    "id": "dal_makhani",
+    "title": "File:Dal makhani.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ADal_makhani.jpg",
+    "author": "TarnishedPath",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Dal Makhani",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Dal_makhani.jpg/960px-Dal_makhani.jpg"
+  },
+  "chicken_tikka": {
+    "id": "chicken_tikka",
+    "title": "File:Chicken-Tikka.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AChicken-Tikka.jpg",
+    "author": "Minaxibose1992",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Chicken Tikka",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Chicken-Tikka.jpg/960px-Chicken-Tikka.jpg"
+  },
+  "vada_pav": {
+    "id": "vada_pav",
+    "title": "File:Vada Paav.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVada_Paav.jpg",
+    "author": "Yakshitha",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Vada Pav",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Vada_Paav.jpg/960px-Vada_Paav.jpg"
+  },
+  "fish_curry_rice": {
+    "id": "fish_curry_rice",
+    "title": "File:Goan Fish Curry.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AGoan_Fish_Curry.jpg",
+    "author": "Ramakrishna Reddy y",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "dish_name": "Goan Fish Curry Rice",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Goan_Fish_Curry.jpg/960px-Goan_Fish_Curry.jpg"
+  },
+  "veg_momos": {
+    "id": "veg_momos",
+    "title": "File:Vegetable Momos in Shillong.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVegetable_Momos_in_Shillong.jpg",
+    "author": "ANKAN",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Veg Momos",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Vegetable_Momos_in_Shillong.jpg/960px-Vegetable_Momos_in_Shillong.jpg"
+  },
+  "chicken_momos": {
+    "id": "chicken_momos",
+    "title": "File:Chicken Momos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AChicken_Momos.jpg",
+    "author": "haseeb",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Chicken Momos",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Chicken_Momos.jpg/960px-Chicken_Momos.jpg"
+  },
+  "schezwan_fried_rice": {
+    "id": "schezwan_fried_rice",
+    "title": "File:Fried rice schezwan style.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AFried_rice_schezwan_style.jpg",
+    "author": "Urniel",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Schezwan Fried Rice",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Fried_rice_schezwan_style.jpg/960px-Fried_rice_schezwan_style.jpg"
+  },
+  "samosa_chaat": {
+    "id": "samosa_chaat",
+    "title": "File:Samosa chaat.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ASamosa_chaat.jpg",
+    "author": "Arpita Kulkarni",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Samosa Chaat",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Samosa_chaat.jpg/960px-Samosa_chaat.jpg"
+  },
+  "tandoori_veg_platter": {
+    "id": "tandoori_veg_platter",
+    "title": "File:Tandoori Paneer Tikka.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ATandoori_Paneer_Tikka.jpg",
+    "author": "Muskansriv317",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Tandoori Veg Platter",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tandoori_Paneer_Tikka.jpg/960px-Tandoori_Paneer_Tikka.jpg"
+  },
+  "grilled_chicken_sandwich": {
+    "id": "grilled_chicken_sandwich",
+    "title": "File:McD-Classic-Grilled-Chicken-Sand.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AMcD-Classic-Grilled-Chicken-Sand.jpg",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Grilled Chicken Sandwich",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/McD-Classic-Grilled-Chicken-Sand.jpg/960px-McD-Classic-Grilled-Chicken-Sand.jpg"
+  },
+  "gulab_jamun": {
+    "id": "gulab_jamun",
+    "title": "File:Gulabjamun.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AGulabjamun.jpg",
+    "author": "Delhifoodwalks",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Gulab Jamun",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Gulabjamun.jpg/960px-Gulabjamun.jpg"
+  },
+  "kulfi": {
+    "id": "kulfi",
+    "title": "File:Kulfi.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AKulfi.jpg",
+    "author": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "dish_name": "Pistachio Kulfi",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Kulfi.jpg/960px-Kulfi.jpg"
+  },
+  "tiramisu": {
+    "id": "tiramisu",
+    "title": "File:Tiramisu.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ATiramisu.jpg",
+    "author": "Elke Wetzig (elya)",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "dish_name": "Tiramisu",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Tiramisu.jpg/960px-Tiramisu.jpg"
+  },
+  "cold_coffee": {
+    "id": "cold_coffee",
+    "title": "File:Iced coffee.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AIced_coffee.jpg",
+    "author": "Kim Dae Jeung",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Iced Cold Coffee",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Iced_coffee.jpg/960px-Iced_coffee.jpg"
+  },
+  "sweet_corn_soup": {
+    "id": "sweet_corn_soup",
+    "title": "File:Corn soup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ACorn_soup.jpg",
+    "author": "Laurier",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "dish_name": "Sweet Corn Soup",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Corn_soup.jpg/960px-Corn_soup.jpg"
+  },
+  "fruit_bowl": {
+    "id": "fruit_bowl",
+    "title": "File:Fruit salad.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AFruit_salad.jpg",
+    "author": "tracy from north brookfield,Massachusetts, usa",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "dish_name": "Seasonal Fruit Bowl",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Fruit_salad.jpg/960px-Fruit_salad.jpg"
+  },
+  "filter_coffee_combo": {
+    "id": "filter_coffee_combo",
+    "title": "File:Filter Coffee.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AFilter_Coffee.jpg",
+    "author": "Photosticlife",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "dish_name": "Filter Coffee & Biscuit",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Filter_Coffee.jpg/960px-Filter_Coffee.jpg"
+  },
+  "veg_sushi_roll": {
+    "id": "veg_sushi_roll",
+    "title": "File:Vegetarian Sushi Maki roll.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vegetarian_Sushi_Maki_roll.jpg",
+    "author": "Miscellaneous contributor",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "dish_name": "Veg Sushi Roll",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Vegetarian_Sushi_Maki_roll.jpg/960px-Vegetarian_Sushi_Maki_roll.jpg"
+  },
+  "masala_chai_pakora": {
+    "id": "masala_chai_pakora",
+    "title": "File:Pakora.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Pakora.JPG",
+    "author": "Miansari66",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File:Pakora.JPG",
+    "dish_name": "Masala Chai & Pakora",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Pakora.JPG/960px-Pakora.JPG"
+  }
+}

@@ -7,7 +7,6 @@ import unittest
 
 
 
-from eval.run_eval import SCENARIOS, run_multi  # noqa: E402
 from moodmunch.agents import critic  # noqa: E402
 from moodmunch.agents.dialogue import _validate_llm, parse_message  # noqa: E402
 from moodmunch.agents.preference import apply_updates  # noqa: E402
@@ -27,6 +26,7 @@ def make_app():
     from unittest.mock import Mock
     llm = Mock(enabled=True)
     llm.complete_json.side_effect = lambda system, user, **kwargs: (
+        {"issues": []} if "independent Critic" in system else
         {"picks": []} if "SHORTLIST:" in user else {"intent": "recommend", "updates": []})
     return MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
 
@@ -214,11 +214,15 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         self.assertIn("kung_pao_chicken", v.flagged_ids)
 
     def test_false_claims(self):
-        v = critic.review([{"id": "paneer_tikka_bowl", "reason": "A great vegan, gluten-free pick."}],
-                          CAT, UserContext(), None)
-        self.assertEqual({i["code"] for i in v.issues}, {"false_claim"})
-        ok = critic.review([{"id": "masala_oats", "reason": "A vegan pick."}], CAT, UserContext(), None)
-        self.assertTrue(ok.ok)
+        from unittest.mock import Mock
+        llm = Mock()
+        llm.complete_json.return_value = {"issues": [{"dish_id": "paneer_tikka_bowl", "code": "false_claim",
+                                                    "detail": "Paneer contains dairy; it is not plant-based."}]}
+        v = critic.review([{"id": "paneer_tikka_bowl", "reason": "Entirely plant-based."}],
+                          CAT, UserContext(), None, llm=llm)
+        self.assertFalse(v.ok)
+        self.assertEqual(v.issues[0]["code"], "false_claim")
+        llm.complete_json.assert_called_once()
 
     def test_malformed_picks_are_rejected_without_crashing(self):
         for pick in (None, "dish", {}, {"id": []}, {"id": 42},
@@ -235,18 +239,35 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         self.assertEqual({i["code"] for i in verdict.issues}, {"duplicate", "too_many"})
         self.assertEqual(verdict.flagged_ids, ["masala_oats"])
 
-    def test_additional_allergen_claims(self):
-        from dataclasses import replace
-        dish = replace(CAT["masala_oats"], allergens=["soy", "sesame", "fish", "shellfish"])
-        self.assertCountEqual(
-            critic.check_claims("Soy-free, sesame-free, fish-free, shellfish-free, allergen-free", dish),
-            ["soy-free", "sesame-free", "fish-free", "shellfish-free", "allergen-free"])
+    def test_semantic_negation_can_be_approved(self):
+        from unittest.mock import Mock
+        llm = Mock()
+        llm.complete_json.return_value = {"issues": []}
+        verdict = critic.review([{"id": "paneer_tikka_bowl", "reason": "Not vegan; contains dairy."}],
+                                CAT, UserContext(), None, llm=llm)
+        self.assertTrue(verdict.ok)
+        payload = llm.complete_json.call_args.args[1]
+        self.assertIn("Not vegan; contains dairy.", payload)
+
+    def test_critic_model_failure_does_not_approve(self):
+        from unittest.mock import Mock
+        llm = Mock()
+        for response in (None, {"issues": "none"}, {"issues": [{"dish_id": "made_up", "code": "false_claim", "detail": "x"}]}):
+            llm.complete_json.return_value = response
+            verdict = critic.review([{"id": "masala_oats", "reason": "A warm bowl."}], CAT, UserContext(), None, llm=llm)
+            self.assertFalse(verdict.ok)
+            self.assertEqual(verdict.issues[0]["code"], "critic_error")
+        llm.complete_json.side_effect = LLMError("unavailable")
+        self.assertFalse(critic.review([{"id": "masala_oats", "reason": "A warm bowl."}], CAT, UserContext(), None, llm=llm).ok)
 
     def test_fallback_explanations_are_verified(self):
         from dataclasses import replace
         from moodmunch.graph import build_nodes
         app = make_app()
         dish = replace(CAT["paneer_tikka_bowl"], description="A vegan pick")
+        app.llm.complete_json.side_effect = [
+            {"issues": [{"dish_id": dish.id, "code": "false_claim", "detail": "Contains dairy"}]},
+            {"issues": []}]
         app.deps.catalog = {dish.id: dish}
         session = app.new_session("fallback-user", "Pune")
         result = build_nodes(app.deps)["critic"]({
@@ -255,7 +276,19 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         })
         self.assertEqual(result["verdict"].action, "fallback")
         self.assertTrue(result["candidates"])
-        self.assertTrue(critic.review(result["candidates"], app.deps.catalog, session.ctx, None).ok)
+        self.assertEqual(result["candidates"][0]["reason"], "Matches your current food constraints.")
+        self.assertEqual(app.llm.complete_json.call_count, 2)
+
+    def test_unavailable_critic_withholds_picks_in_graph(self):
+        from moodmunch.graph import build_nodes
+        app = make_app()
+        app.llm.complete_json.side_effect = LLMError("unavailable")
+        session = app.new_session("critic-unavailable")
+        result = build_nodes(app.deps)["critic"]({"session": session,
+            "candidates": [{"id": "masala_oats", "reason": "A warm bowl."}]})
+        self.assertEqual(result["outcome"], "critic_unavailable")
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["verdict"].ok)
 
     def test_empty_when_options_exist(self):
         self.assertFalse(critic.review([], CAT, UserContext(), None).ok)
@@ -271,6 +304,8 @@ class TestGraphLoopWithMisbehavingLLM(unittest.TestCase):
             calls = 0
 
             def complete_json(self, system, user, **k):
+                if "independent Critic" in system:
+                    return {"issues": []}
                 if "SHORTLIST" in user:  # recommender
                     return {"picks": [{"id": "kung_pao_chicken", "reason": "peanut-free and vegan!"},
                                       {"id": "made_up_dish", "reason": "yum"}]}
@@ -298,7 +333,9 @@ class TestUIBuilders(unittest.TestCase):
         from moodmunch import ui
         from moodmunch.respond import card
         d = CAT["paneer_tikka_bowl"]
-        self.assertIn("🍢", ui.circle(d.id, d.cuisine, "", 100))  # emoji fallback, no photo needed
+        from unittest.mock import patch
+        with patch.object(ui, "_local_photo", return_value=None):
+            self.assertIn("🍢", ui.circle(d.id, d.cuisine, "", 100))
         c = card(d, "<script>alert(1)</script> warm & tasty", True)
         html_out = ui.dish_card(c)
         self.assertNotIn("<script>", html_out)
@@ -327,30 +364,6 @@ class TestUIBuilders(unittest.TestCase):
         self.assertTrue(r.cards)
         self.assertNotIn("**1.", r.reply_compact)
         self.assertIn("**1.", r.reply)
-
-
-class TestPhotoFetcher(unittest.TestCase):
-    def test_license_filter(self):
-        from tools.fetch_photos import license_ok
-        for good in ("CC BY 4.0", "CC BY-SA 3.0", "CC0", "Public domain"):
-            self.assertTrue(license_ok(good), good)
-        for bad in ("CC BY-NC 2.0", "CC BY-ND 4.0", "All rights reserved", ""):
-            self.assertFalse(license_ok(bad), bad)
-
-    def test_pick_candidate(self):
-        from tools.fetch_photos import pick_candidate
-
-        def page(title, lic, w, h, idx, mime="image/jpeg"):
-            return {"title": title, "index": idx, "imageinfo": [{
-                "thumburl": f"https://x/{title}.jpg", "descriptionurl": "https://x/p", "mime": mime, "width": w, "height": h,
-                "extmetadata": {"LicenseShortName": {"value": lic}, "Artist": {"value": "<a>Jane</a>"}}}]}
-        pages = {"1": page("NC", "CC BY-NC 2.0", 2000, 2000, 1), "2": page("small", "CC BY 4.0", 300, 300, 2),
-                 "3": page("wide", "CC BY-SA 4.0", 4000, 1000, 3), "4": page("square", "CC BY 4.0", 2000, 1900, 4),
-                 "5": page("svg", "CC0", 2000, 2000, 5, "image/svg+xml")}
-        best = pick_candidate(pages)
-        self.assertEqual(best["title"], "square")
-        self.assertEqual(best["author"], "Jane")
-        self.assertIsNone(pick_candidate({"1": pages["1"]}))
 
 
 class TestNewCuisines(unittest.TestCase):

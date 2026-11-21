@@ -115,23 +115,6 @@ class Database:
         return {d: r for d, r in rows}  # later rows overwrite earlier ones
 
     # ---- orders ----------------------------------------------------------------
-    def place_order(
-        self, user_id: str, dish_id: str, dish_name: str, price: int, address: Optional[str],
-        payment: str,
-    ) -> Dict[str, Any]:
-        day = datetime.now().strftime("%Y%m%d")
-        with self._conn() as c:
-            n = c.execute("SELECT COUNT(*) FROM orders WHERE order_id LIKE ?", (f"MM{day}-%",)).fetchone()[0]
-            order_id = f"MM{day}-{n + 1:03d}"
-            c.execute(
-                "INSERT INTO orders (order_id, user_id, dish_id, dish_name, price, address, payment,"
-                " status, ts) VALUES (?,?,?,?,?,?,?,?,?)",
-                (order_id, user_id, dish_id, dish_name, price, address, payment, "Confirmed (Simulated)",
-                 time.time()),
-            )
-        return {"order_id": order_id, "dish_id": dish_id, "dish_name": dish_name, "price": price,
-                "address": address, "payment": payment, "status": "Confirmed (Simulated)"}
-
     def place_orders(self, user_id, dishes, address, payment) -> List[Dict[str, Any]]:
         """Persist a confirmed basket atomically; never leave a partial order."""
         day = datetime.now().strftime("%Y%m%d")

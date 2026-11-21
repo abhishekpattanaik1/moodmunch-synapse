@@ -51,8 +51,7 @@ def handle(
         return _confirm(session, catalog, db)
 
     dish_id = parsed.dish_ref if parsed.dish_ref in catalog else None
-    ambiguous, problem = [], None
-    if dish_id is None and not ambiguous and not problem and session.last_ordered and intent in ("favorite", "feedback"):
+    if dish_id is None and session.last_ordered and intent in ("favorite", "feedback"):
         dish_id = session.last_ordered  # "rate it 4 stars" right after ordering
 
     if intent == "select_dish":
@@ -75,13 +74,13 @@ def handle(
 
     if intent == "favorite":
         if dish_id is None:
-            return {"outcome": "unknown_dish", "data": {"problem": problem, "ids": ambiguous}}
+            return {"outcome": "unknown_dish", "data": {}}
         db.add_favorite(user, dish_id)
         return {"outcome": "favorite_added", "data": {"dish_id": dish_id}}
 
     if intent == "feedback":
         if dish_id is None:
-            return {"outcome": "unknown_dish", "data": {"problem": problem, "ids": ambiguous}}
+            return {"outcome": "unknown_dish", "data": {}}
         rating = parsed.rating or 3
         db.add_feedback(user, dish_id, rating, parsed.comment)
         return {"outcome": "feedback_saved", "data": {"dish_id": dish_id, "rating": rating}}

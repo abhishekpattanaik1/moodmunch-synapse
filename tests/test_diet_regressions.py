@@ -11,6 +11,7 @@ class TestModelDietConstraints(unittest.TestCase):
         llm.complete_json.side_effect = [
             {"intent": "recommend", "updates": [{"field": "diet", "op": "set", "value": "vegetarian"}]},
             {"picks": []},
+            {"issues": []},
         ]
         app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
         result = app.chat(app.new_session("diet", "Pune"), "Vegetarian food, no eggs")

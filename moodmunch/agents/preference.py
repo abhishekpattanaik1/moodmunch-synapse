@@ -84,6 +84,13 @@ def apply_updates(ctx: UserContext, updates: Sequence[Update]) -> Tuple[UserCont
             elif u.op == "remove":
                 cur = [x for x in cur if str(x).lower() != str(v).lower()]
             setattr(new, f, cur)
+        if f == "item_type" and getattr(new, f) != before:
+            # A new category starts a fresh cuisine/temperature selection unless
+            # the model explicitly supplies those constraints in this turn.
+            if not any(update.field == "cuisines" for update in updates):
+                new.cuisines = []
+            if not any(update.field == "serving_temperature" for update in updates):
+                new.serving_temperature = None
         changed = getattr(new, f) != before
         if changed and u.scope == "saved" and f in SAVED_FIELDS:
             saved.add(f)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .schemas import DIET_RANK, Dish, UserContext, Weather
 
@@ -47,19 +47,6 @@ def canonicalize_allergens(text: str) -> List[str]:
     return found
 
 
-def normalize_diet(text: str) -> Optional[str]:
-    low = text.lower()
-    if re.search(r"\bnon[\s_-]?veg", low):
-        return "non_veg"
-    if "vegan" in low:
-        return "vegan"
-    if "eggetarian" in low:
-        return "eggetarian"
-    if re.search(r"\bveg(etarian|gie|gies)?\b", low):
-        return "vegetarian"
-    return None
-
-
 # ---- violations ------------------------------------------------------------------
 @dataclass
 class Violation:
@@ -86,6 +73,10 @@ def violations(dish: Dish, ctx: UserContext, ratings: Optional[Dict[str, int]] =
     """All HARD constraint violations of `dish` under `ctx` (empty list = safe)."""
     out: List[Violation] = []
     hay = _haystack(dish)
+    if ctx.item_type and dish.item_type != ctx.item_type:
+        out.append(Violation("item_type", f"is {dish.item_type}, but you requested {ctx.item_type}"))
+    if ctx.serving_temperature and f"{ctx.serving_temperature}_served" not in dish.tags:
+        out.append(Violation("serving_temperature", f"is not served {ctx.serving_temperature} as requested"))
     for a in ctx.allergies:
         if a in KNOWN_ALLERGENS:
             if a in dish.allergens:

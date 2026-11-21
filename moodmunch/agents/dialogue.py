@@ -17,7 +17,7 @@ INTENTS = {
     "decline", "favorite", "feedback", "show_favorites", "show_history", "weather_query", "other",
 }
 FIELDS = {"city", "diet", "allergies", "dislikes", "budget", "max_spice", "cuisines", "needs",
-          "address", "payment"}
+          "address", "payment", "item_type", "serving_temperature"}
 NEED_TAGS = ["hot_served", "cold_served", "light", "healthy", "comfort", "spicy", "filling", "sweet",
              "soup", "snack", "quick", "protein"]
 CUISINES = {"chinese": "Chinese", "italian": "Italian", "indian": "Indian", "continental": "Continental",
@@ -34,10 +34,13 @@ Read the user's latest message and return ONLY a JSON object:
  "rating": integer 1-5 or null}}
 Rules:
 - "select_dish": user asks to order or choose a dish (for example "order the second one"). Use exactly select_dish, never order.
-- "recommend": user wants meal suggestions. "update_context": only changes constraints. "more": wants different options.
+- "recommend": user requests something to eat OR drink, including beverages, refreshments, snacks and desserts; requests for drinks are recommendation requests, not just context updates. "update_context": only changes a preference without asking for a selection. "more": wants different options.
 - Allergies/diet/dislikes stated as lasting facts -> scope "saved". Words like "today", "for now", "this time" -> "session".
 - budget/cuisines/needs/max_spice are session scope. budget is an integer in rupees; max_spice is 0-3.
 - diet values: vegan | vegetarian | eggetarian | non_veg. allergies are single words like peanut, dairy, gluten, shellfish.
+- item_type is a hard requested category: food, drink, or combo. Infer it semantically from what the user wants. A beverage request must set item_type to drink; a request for food instead must replace it with food. Mixed food-and-drink requests clear item_type rather than forcing one category.
+- serving_temperature is a hard serving requirement: hot or cold. For chilled beverages, set item_type=drink and serving_temperature=cold, not just a soft cooling need. Distinguish serving temperature from outdoor weather. Clear a previous temperature when the new request explicitly permits any temperature or changes to an unrelated category without that requirement.
+- When changing item_type, clear stale cuisine restrictions unless the user still asks for that cuisine. Category is not cuisine: Indian lassi is a drink even though its cuisine is Indian. Preserve allergies, diet and budget unless changed explicitly.
 - needs values from: {NEED_TAGS}. hot_served = wants a hot dish, cold_served = wants a cold/cooling dish.
 - cuisines are capitalised names such as Chinese, Italian, Indian.
 - Normalize allergies to peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, sesame; preserve other ingredient allergies as lowercase names.
@@ -73,6 +76,12 @@ def _validate_llm(d: Dict) -> Parsed:
                 val = max(0, min(3, int(val)))
             except (TypeError, ValueError):
                 continue
+        elif f == "item_type" and op == "set":
+            if val not in ("food", "drink", "combo"):
+                raise ValueError("item_type must be food, drink, or combo")
+        elif f == "serving_temperature" and op == "set":
+            if val not in ("hot", "cold"):
+                raise ValueError("serving_temperature must be hot or cold")
         elif f == "diet" and op == "set":
             if val not in ("vegan", "vegetarian", "eggetarian", "non_veg"):
                 continue
@@ -121,6 +130,23 @@ def llm_parse(text: str, session: Session, last_shown_names: List[str], llm: LLM
             f"Catalog: {[(d.id, d.name) for d in (catalog or {}).values()]}\nShown IDs: {session.last_shown}\nOptions last shown: {shown}\nRecent conversation: {session.history[-6:]}\nUser message: {text}")
     for attempt in range(2):
         response = llm.complete_json(_SYSTEM, user, max_tokens=1000, temperature=0.0)
+        # Some models identify matching catalog entries on recommendation
+        # turns instead of emitting category updates. Preserve that semantic
+        # interpretation using the selected entries' typed catalog metadata.
+        if response.get("intent") in ("recommend", "more") and catalog:
+            refs = response.get("dish_refs")
+            if isinstance(refs, list):
+                ids = [ref.get("id") if isinstance(ref, dict) else ref for ref in refs]
+                selected = [catalog[did] for did in ids if isinstance(did, str) and did in catalog]
+                updates = response.get("updates") or []
+                if selected and isinstance(updates, list):
+                    types = {dish.item_type for dish in selected}
+                    if len(types) == 1 and not any(isinstance(u, dict) and u.get("field") == "item_type" for u in updates):
+                        updates.append({"field": "item_type", "op": "set", "value": types.pop(), "scope": "session"})
+                    if (all(dish.item_type == "drink" and "cold_served" in dish.tags for dish in selected)
+                            and not any(isinstance(u, dict) and u.get("field") == "serving_temperature" for u in updates)):
+                        updates.append({"field": "serving_temperature", "op": "set", "value": "cold", "scope": "session"})
+                    response["updates"] = updates
         try:
             return _validate_llm(response)
         except (ValueError, TypeError, KeyError) as exc:
@@ -133,6 +159,7 @@ def llm_parse(text: str, session: Session, last_shown_names: List[str], llm: LLM
                      "Use null for absent dish_ref/rating and [] for absent dish_refs/updates. "
                      "dish_refs must contain only exact catalog ID strings, never objects, numbers, "
                      "or placeholders. Use integer values for budget, spice and rating. "
+                     "item_type values are exactly food, drink, combo; serving_temperature values are exactly hot or cold. "
                      "Do not populate selection fields for recommendation or greeting intents.")
 
 
