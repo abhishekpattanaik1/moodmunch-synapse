@@ -12,6 +12,54 @@ from moodmunch.service import MoodMunch
 from moodmunch.weather import fixture_weather
 
 class TestDrinkRequests(unittest.TestCase):
+    def test_dialogue_preserves_open_ended_preferences_and_cuisines(self):
+        parsed=_validate_llm({'intent':'recommend','updates':[
+            {'field':'needs','op':'set','value':['nostalgic monsoon evening','easy to eat during a meeting']},
+            {'field':'wants','op':'set','value':['a savoury breakfast with contrasting textures']},
+            {'field':'cuisines','op':'set','value':['Peruvian Nikkei']}]})
+        values={u.field:u.value for u in parsed.updates}
+        self.assertEqual(values['needs'],['nostalgic monsoon evening','easy to eat during a meeting'])
+        self.assertEqual(values['cuisines'],['Peruvian Nikkei'])
+
+    def test_unknown_model_action_requests_repair_instead_of_disappearing(self):
+        with self.assertRaises(ValueError):
+            _validate_llm({'intent':'invented_action','updates':[]})
+
+    def test_reported_filters_allow_drinks_without_relaxing_budget(self):
+        from moodmunch.filters import relaxation_hints
+        ctx=UserContext(item_type='drink',serving_temperature='cold',diet='non_veg',
+                        allergies=['egg'],dislikes=['fish','chicken'],budget=300,max_spice=0)
+        cat=load_catalog()
+        self.assertEqual({d.id for d in eligible_dishes(cat,ctx)}, {'mango_lassi','cold_coffee'})
+        self.assertEqual(relaxation_hints(cat,ctx,None), [])
+
+    def test_budget_hint_requires_a_real_budget_conflict(self):
+        from moodmunch.filters import relaxation_hints
+        ctx=UserContext(item_type='drink',serving_temperature='cold',budget=50,max_spice=0)
+        hints=relaxation_hints(load_catalog(),ctx,None)
+        self.assertEqual(len(hints),1)
+        self.assertIn('₹50 budget',hints[0])
+
+    def test_diet_permission_does_not_invent_explicit_meat_request(self):
+        parsed=_validate_llm({'intent':'recommend','updates':[
+            {'field':'diet','op':'set','value':'non_veg'},
+            {'field':'item_type','op':'set','value':'drink'}]})
+        self.assertFalse(any(u.field=='requested_diet' for u in parsed.updates))
+
+    def test_review_failure_does_not_claim_filters_have_no_matches(self):
+        from unittest.mock import patch
+        from moodmunch.agents.critic import Verdict
+        llm=Mock(enabled=True)
+        llm.complete_json.side_effect=lambda *a,**k: {'intent':'recommend','updates':[]} if 'Dialogue' in a[0] else {'picks':[]}
+        app=MoodMunch(db=Database(':memory:'),llm=llm,weather_provider=fixture_weather)
+        session=app.new_session('review-failure','Pune')
+        session.ctx.item_type='drink';session.ctx.serving_temperature='cold'
+        with patch('moodmunch.graph.critic_agent.review',return_value=Verdict(
+                ok=False,issues=[{'code':'unsupported_claim'}],flagged_ids=[])):
+            result=app.chat(session,'Suggest cold drinks')
+        self.assertIn("couldn't verify",result.reply)
+        self.assertNotIn('Relaxing',result.reply)
+
     def test_cold_drinks_exclude_food_and_hot_drink_combos(self):
         cat=load_catalog();ctx=UserContext(item_type='drink',serving_temperature='cold')
         for city in ('Pune','Shimla','Chennai'):

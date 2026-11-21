@@ -229,6 +229,7 @@ if page == PAGES[0]:
                         # they do not depend on the dialogue parser extracting them.
                         ctx = session.ctx.copy()
                         ctx.city, ctx.diet, ctx.budget = chosen_city, DIET_OPTIONS[food], int(budget)
+                        ctx.requested_diet = DIET_OPTIONS[food]
                         ctx.item_type = None
                         ctx.serving_temperature = None
                         ctx.cuisines = [] if cuisine == "Any cuisine" else [cuisine]

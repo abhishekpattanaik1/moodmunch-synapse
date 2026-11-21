@@ -131,12 +131,16 @@ class TestLLMGuards(unittest.TestCase):
                     _validate_llm({"intent": "select_dish", "dish_refs": refs})
 
     def test_llm_output_is_validated(self):
-        p = _validate_llm({"intent": "bogus", "updates": [
+        with self.assertRaises(ValueError):
+            _validate_llm({"intent": "bogus", "updates": []})
+        with self.assertRaises(ValueError):
+            _validate_llm({"intent": "recommend", "updates": [
+                {"field": "evil", "op": "set", "value": 1}]})
+        p = _validate_llm({"intent": "recommend", "updates": [
             {"field": "budget", "op": "set", "value": "₹250", "scope": "session"},
             {"field": "diet", "op": "set", "value": "carnivore"},
-            {"field": "evil", "op": "set", "value": 1},
             {"field": "allergies", "op": "add", "value": "peanut"}]})
-        self.assertEqual(p.intent, "other")
+        self.assertEqual(p.intent, "recommend")
         got = {(u.field, u.value) for u in p.updates}
         self.assertEqual(got, {("budget", 250), ("allergies", "peanut")})
 

@@ -59,3 +59,11 @@ class TestLLMOrder(unittest.TestCase):
         self.assertIn("Masala", result["data"]["dish"])
         self.assertIsNone(session.pending_order)
         self.assertEqual(db.count_orders("u"), 0)
+
+    def test_favorite_accepts_one_id_from_model_selection_list(self):
+        db=Database(':memory:')
+        session=Session('s','u',UserContext())
+        parsed=Parsed(intent='favorite',dish_refs=['mango_lassi'],source='llm')
+        result=handle(parsed,'Save the lassi','favorite',session,load_catalog(),db)
+        self.assertEqual(result['outcome'],'favorite_added')
+        self.assertEqual(db.list_favorites('u'),['mango_lassi'])

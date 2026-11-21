@@ -40,6 +40,10 @@ def violations(dish: Dish, ctx: UserContext, ratings: Optional[Dict[str, int]] =
     """All HARD constraint violations of `dish` under `ctx` (empty list = safe)."""
     out: List[Violation] = []
     hay = _haystack(dish)
+    if ctx.requested_diet == "non_veg" and dish.diet != "non_veg":
+        out.append(Violation("requested_diet", "is not the non-vegetarian meal requested"))
+    elif ctx.requested_diet and DIET_RANK.get(dish.diet, 3) > DIET_RANK.get(ctx.requested_diet, 3):
+        out.append(Violation("requested_diet", "does not match the requested dietary choice"))
     if ctx.item_type and dish.item_type != ctx.item_type:
         out.append(Violation("item_type", f"is {dish.item_type}, but you requested {ctx.item_type}"))
     if ctx.serving_temperature and f"{ctx.serving_temperature}_served" not in dish.tags:
@@ -153,6 +157,8 @@ def relaxation_hints(
 ) -> List[str]:
     """Which *relaxable* constraint would unblock results. Allergies and diet are never suggested."""
     hints: List[str] = []
+    if eligible_dishes(catalog, ctx, weather, ratings):
+        return hints
     for f in RELAXABLE:
         val = getattr(ctx, f)
         if val in (None, []):

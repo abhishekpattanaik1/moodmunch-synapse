@@ -23,6 +23,7 @@ from .agents.recommender import deterministic_candidates, recommend
 from .config import Settings
 from .db import Database
 from .llm import LLMClient
+from .filters import eligible_dishes
 from .respond import compose
 from .schemas import RECOMMENDATION_FIELDS, Dish, Weather, to_jsonable
 
@@ -174,6 +175,8 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
         if intent == "recommend" and outcome != "critic_unavailable":
             cands = state.get("candidates") or []
             outcome = "recommended" if cands else "no_results"
+            if not cands and eligible_dishes(cat, session.ctx, state.get("weather"), state.get("ratings", {})):
+                outcome = "critic_unavailable"
             if cands:
                 session.last_shown = [c["id"] for c in cands]
         elif intent == "weather_query":

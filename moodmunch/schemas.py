@@ -24,7 +24,7 @@ SAVED_FIELDS = ("diet", "allergies", "dislikes", "city", "address", "payment", "
 # Fields that change what we should recommend.
 RECOMMENDATION_FIELDS = (
     "diet", "allergies", "dislikes", "city", "budget", "max_spice", "cuisines", "needs", "wants",
-    "item_type", "serving_temperature",
+    "item_type", "serving_temperature", "requested_diet",
 )
 LIST_FIELDS = ("allergies", "dislikes", "cuisines", "needs", "wants", "excluded_ids")
 
@@ -58,6 +58,7 @@ class UserContext:
     """Structured constraints shared by every agent (the 'context' that must not be lost)."""
 
     city: Optional[str] = None
+    requested_diet: Optional[str] = None  # explicit choice for this recommendation
     item_type: Optional[str] = None  # requested food | drink | combo
     serving_temperature: Optional[str] = None  # requested hot | cold
     diet: Optional[str] = None  # most permissive diet allowed; None = no restriction
@@ -87,6 +88,8 @@ class UserContext:
         parts = []
         if self.city:
             parts.append(f"city={self.city}")
+        if self.requested_diet:
+            parts.append(f"requested_diet={self.requested_diet}")
         if self.item_type:
             parts.append(f"item_type={self.item_type}")
         if self.serving_temperature:
@@ -161,7 +164,8 @@ class Parsed:
     dish_refs: List[str] = field(default_factory=list)
     rating: Optional[int] = None
     comment: Optional[str] = None
-    source: str = "rules"  # rules | llm | llm+rules
+    clarification: Optional[str] = None
+    source: str = "llm"
 
 
 @dataclass

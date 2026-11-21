@@ -25,6 +25,9 @@ or unsupported assurances. Understand paraphrases, negation and qualifications: 
 'not vegan' about a dairy dish is correct; saying 'entirely plant-based' is false.
 Do not infer medical safety or cross-contamination guarantees from missing allergens.
 Needs are soft ranking preferences; do not reject a dish just for not matching a mood.
+diet is an allowed dietary range: non_veg permits vegetarian and vegan options too.
+Only requested_diet=non_veg requires an actual non-vegetarian item. Do not reject
+vegetarian drinks merely because diet=non_veg. Budget is a maximum, not a target.
 Do not reject a neutral explanation that makes no unsupported claims.
 Return ONLY JSON: {"issues": [{"dish_id": "exact candidate ID", "code": "false_claim" or
 "unsupported_claim", "detail": "brief factual explanation"}]}.

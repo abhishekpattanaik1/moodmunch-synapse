@@ -5,44 +5,49 @@ No regex parser, keyword interpretation, or automatic offline fallback.
 from __future__ import annotations
 
 import logging
+import json
 from typing import Dict, List, Optional
 
 from ..llm import LLMClient, LLMError
-from ..schemas import Dish, Parsed, Session, Update
+from ..schemas import Dish, Parsed, Session, Update, UserContext, to_jsonable
 
 logger = logging.getLogger(__name__)
 
-INTENTS = {
+# Execution protocol, not words searched for in user messages. The LLM maps
+# unrestricted natural language onto actions the graph can actually execute.
+SUPPORTED_ACTIONS = {
     "greet", "thanks", "recommend", "more", "update_context", "reset", "select_dish", "confirm",
-    "decline", "favorite", "feedback", "show_favorites", "show_history", "weather_query", "other",
+    "decline", "favorite", "feedback", "show_favorites", "show_history", "weather_query", "clarify", "other",
 }
-FIELDS = {"city", "diet", "allergies", "dislikes", "budget", "max_spice", "cuisines", "needs",
-          "address", "payment", "item_type", "serving_temperature"}
-NEED_TAGS = ["hot_served", "cold_served", "light", "healthy", "comfort", "spicy", "filling", "sweet",
-             "soup", "snack", "quick", "protein"]
-CUISINES = {"chinese": "Chinese", "italian": "Italian", "indian": "Indian", "continental": "Continental",
-            "desi": "Indian", "thai": "Thai", "japanese": "Japanese", "mexican": "Mexican",
-            "mediterranean": "Mediterranean", "south indian": "South Indian", "street food": "Street Food",
-            "dessert": "Dessert", "desserts": "Dessert", "beverage": "Beverage", "beverages": "Beverage"}
+CONTEXT_FIELDS = set(UserContext.__dataclass_fields__) - {"excluded_ids"}
 
 _SYSTEM = f"""You are the Dialogue agent of MoodMunch, a food recommendation assistant.
 Read the user's latest message and return ONLY a JSON object:
-{{"intent": one of {sorted(INTENTS)},
- "updates": [{{"field": one of {sorted(FIELDS)}, "op": "set"|"add"|"remove"|"clear", "value": ..., "scope": "saved"|"session"}}],
+{{"intent": one of {sorted(SUPPORTED_ACTIONS)},
+ "updates": [{{"field": one of {sorted(CONTEXT_FIELDS)}, "op": "set"|"add"|"remove"|"clear", "value": ..., "scope": "saved"|"session"}}],
  "dish_ref": exact catalog dish ID or null, // resolve names and ordinals using the catalog and shown order
  "dish_refs": list of exact catalog dish IDs for multi-dish selection (use [] when none; never include null entries),
- "rating": integer 1-5 or null}}
+ "rating": integer 1-5 or null,
+ "clarification": specific follow-up question or null}}
 Rules:
+- The action and field names above are an execution interface, not a vocabulary
+  for the user. Understand unrestricted language and map its meaning to this interface.
+  Preserve nuances that have no dedicated field as free-form needs or wants rather
+  than dropping them or forcing the request into an unrelated category.
 - "select_dish": user asks to order or choose a dish (for example "order the second one"). Use exactly select_dish, never order.
 - "recommend": user requests something to eat OR drink, including beverages, refreshments, snacks and desserts; requests for drinks are recommendation requests, not just context updates. "update_context": only changes a preference without asking for a selection. "more": wants different options.
 - Allergies/diet/dislikes stated as lasting facts -> scope "saved". Words like "today", "for now", "this time" -> "session".
 - budget/cuisines/needs/max_spice are session scope. budget is an integer in rupees; max_spice is 0-3.
 - diet values: vegan | vegetarian | eggetarian | non_veg. allergies are single words like peanut, dairy, gluten, shellfish.
+- requested_diet is the explicit diet choice for the current recommendation, using the same diet values. A non-veg meal request must set requested_diet=non_veg, item_type=food and diet=non_veg. This is a session request, not a lasting identity statement. Merely stating a permanent diet permission does not require a particular dish type.
+- Follow-up corrections refer to the latest selection unless stated otherwise. Switching from drinks to lunch replaces item_type and clears obsolete serving temperature. Clear requested_diet when the user explicitly allows any diet or switches categories without requesting a diet.
+- wants is an open list of requested foods, ingredients or other food wishes. Preserve the user's meaning even when no exact catalog term exists.
+- Use clarify with a concise, context-specific clarification question only when an essential reference or conflicting request cannot be resolved. Do not return other just because the user uses a paraphrase. Do not ask for details already in the supplied context.
 - item_type is a hard requested category: food, drink, or combo. Infer it semantically from what the user wants. A beverage request must set item_type to drink; a request for food instead must replace it with food. Mixed food-and-drink requests clear item_type rather than forcing one category.
 - serving_temperature is a hard serving requirement: hot or cold. For chilled beverages, set item_type=drink and serving_temperature=cold, not just a soft cooling need. Distinguish serving temperature from outdoor weather. Clear a previous temperature when the new request explicitly permits any temperature or changes to an unrelated category without that requirement.
 - When changing item_type, clear stale cuisine restrictions unless the user still asks for that cuisine. Category is not cuisine: Indian lassi is a drink even though its cuisine is Indian. Preserve allergies, diet and budget unless changed explicitly.
-- needs values from: {NEED_TAGS}. hot_served = wants a hot dish, cold_served = wants a cold/cooling dish.
-- cuisines are capitalised names such as Chinese, Italian, Indian.
+- needs is an open list of preferences, moods, occasions or qualities, expressed in your own concise words. Catalog tags may help describe matches but are not an allowed-value list. Preserve unfamiliar concepts and infer their food implications semantically.
+- cuisines is an open list of cuisine names, with no fixed vocabulary. Infer names and synonyms yourself. Only set this hard filter for an actual cuisine restriction; preserve broad inspirations or ambiguous regional wishes in needs instead.
 - Infer allergy meaning and return canonical labels: peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, sesame. Interpret general nut allergies as separate peanut and tree_nut updates, seafood allergies as separate fish and shellfish updates, and ingredient synonyms (including lactose intolerance) semantically. Preserve other ingredient allergies as lowercase names. The application has no alias or regex parser to correct your interpretation.
 - Understand the user's intended action and selection semantically from their current message and conversation. Do not require prescribed wording, commands, keywords, or exact example sentences.
 - For a purchase selection, resolve the intended set of dishes: a single item, multiple named or position-referenced items, a subset with exclusions, or the complete latest recommendation set. Represent the resulting set as dish_refs using exact catalog IDs, one of each. A collective reference refers to the relevant conversation selection, never the entire catalog.
@@ -59,11 +64,13 @@ Rules:
 
 
 def _validate_llm(d: Dict) -> Parsed:
-    intent = d.get("intent") if d.get("intent") in INTENTS else "other"
+    intent = d.get("intent")
+    if intent not in SUPPORTED_ACTIONS:
+        raise ValueError("Return an action supported by the application")
     ups: List[Update] = []
     for u in d.get("updates") or []:
-        if not isinstance(u, dict) or u.get("field") not in FIELDS or u.get("op") not in ("set", "add", "remove", "clear"):
-            continue
+        if not isinstance(u, dict) or u.get("field") not in CONTEXT_FIELDS or u.get("op") not in ("set", "add", "remove", "clear"):
+            raise ValueError("Use context fields; preserve other preferences in needs or wants")
         f, op, val = u["field"], u["op"], u.get("value")
         scope = u.get("scope") if u.get("scope") in ("saved", "session") else "session"
         if f == "budget" and op == "set":
@@ -82,15 +89,13 @@ def _validate_llm(d: Dict) -> Parsed:
         elif f == "serving_temperature" and op == "set":
             if val not in ("hot", "cold"):
                 raise ValueError("serving_temperature must be hot or cold")
-        elif f == "diet" and op == "set":
+        elif f in ("wants", "needs", "cuisines") and op == "set":
+            val = val if isinstance(val, list) else [val]
+            if any(not isinstance(v, str) for v in val):
+                raise ValueError(f"{f} must contain text values")
+        elif f in ("diet", "requested_diet") and op == "set":
             if val not in ("vegan", "vegetarian", "eggetarian", "non_veg"):
                 continue
-        elif f == "needs" and op == "set":
-            val = [v for v in (val if isinstance(val, list) else [val]) if v in NEED_TAGS]
-            if not val:
-                continue
-        elif f == "cuisines" and op == "set":
-            val = [CUISINES.get(str(v).lower(), str(v).title()) for v in (val if isinstance(val, list) else [val])]
         elif f == "allergies" and op in ("add", "remove"):
             vals = [val] if not isinstance(val, list) else val
             for v in vals:
@@ -120,13 +125,23 @@ def _validate_llm(d: Dict) -> Parsed:
     if ref is not None and not isinstance(ref, str):
         raise ValueError("dish_ref must be a dish ID or null")
     return Parsed(intent=intent, updates=ups, dish_ref=ref,
-                  dish_refs=list(dict.fromkeys(refs)), rating=rating, source="llm")
+                  dish_refs=list(dict.fromkeys(refs)), rating=rating,
+                  clarification=d.get("clarification") if isinstance(d.get("clarification"), str) else None,
+                  source="llm")
 
 
 def llm_parse(text: str, session: Session, last_shown_names: List[str], llm: LLMClient, catalog: Optional[Dict[str, Dish]] = None) -> Parsed:
-    shown = "; ".join(f"{i + 1}. {n}" for i, n in enumerate(last_shown_names)) or "none"
-    user = (f"Current context: {session.ctx.summary()}\nPending order items: {session.pending_order}\n"
-            f"Catalog: {[(d.id, d.name) for d in (catalog or {}).values()]}\nShown IDs: {session.last_shown}\nOptions last shown: {shown}\nRecent conversation: {session.history[-6:]}\nUser message: {text}")
+    history = list(session.history[-8:])
+    if history and history[-1].get("role") == "user" and history[-1].get("content") == text:
+        history = history[:-1]
+    payload = {
+        "current_context": session.ctx.to_dict(), "pending_order": session.pending_order,
+        "catalog": [{"id": d.id, "name": d.name, "diet": d.diet, "item_type": d.item_type,
+                     "tags": d.tags, "price": d.price} for d in (catalog or {}).values()],
+        "shown_ids": session.last_shown, "shown_names": last_shown_names,
+        "recent_conversation": history, "latest_message": text,
+    }
+    user = json.dumps(to_jsonable(payload), ensure_ascii=False)
     for attempt in range(2):
         response = llm.complete_json(_SYSTEM, user, max_tokens=1000, temperature=0.0)
         # Some models identify matching catalog entries on recommendation
@@ -154,7 +169,8 @@ def llm_parse(text: str, session: Session, last_shown_names: List[str], llm: LLM
             if attempt:
                 raise
             # Ask the model to repair its structure, not reinterpret with rules.
-            user += ("\nYour previous response had invalid field types. Return a fresh JSON object. "
+            user += ("\nYour previous response did not match the execution schema: " + str(exc) + ". Return a fresh JSON object. "
+                     "Map the user's meaning to a supported action. Preserve preferences without dedicated fields in free-form needs or wants. "
                      "Use null for absent dish_ref/rating and [] for absent dish_refs/updates. "
                      "dish_refs must contain only exact catalog ID strings, never objects, numbers, "
                      "or placeholders. Use integer values for budget, spice and rating. "
