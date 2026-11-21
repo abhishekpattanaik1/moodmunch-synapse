@@ -9,6 +9,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
 from moodmunch.filters import KNOWN_ALLERGENS  # noqa: E402
 from moodmunch.service import MoodMunch  # noqa: E402
+from moodmunch.login import require_login
 
 st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -43,9 +44,17 @@ def get_app() -> MoodMunch:
 
 
 app = get_app()
+account = require_login(app.db)
+_, account_label, logout_column = st.columns([6, 2, 1])
+with account_label:
+    st.caption(f"Signed in as {account['username']}")
+with logout_column:
+    if st.button('Log out', use_container_width=True):
+        st.session_state.clear()
+        st.rerun()
 
 if "session" not in st.session_state:
-    st.session_state.session = app.new_session(user_id="demo")
+    st.session_state.session = app.new_session(user_id=account['id'])
     st.session_state.messages = []
     st.session_state.queued = None
 session = st.session_state.session

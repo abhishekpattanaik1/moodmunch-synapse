@@ -47,6 +47,19 @@ Replace a photo using the same dish ID to update it. Source and license informat
 is preserved in `assets/dishes/CREDITS.md` and `photo_sources.json`; credits are
 also available through the UI. The former download script has been removed.
 
+### Accounts
+
+The app opens on a login page. Use **Create account** to choose a username and
+a password of at least 12 characters. Accounts and salted PBKDF2 password hashes
+are stored in the configured SQLite database. Each account has separate saved
+preferences, favorites, feedback and orders. Five failed login attempts lock that
+username for 15 minutes. **Log out** clears the browser session's chat and account
+state. Refreshing or reconnecting may require signing in again.
+
+Existing shared demo data is retained in SQLite and is not assigned to new accounts.
+On Community Cloud, local SQLite data can be lost when the app is redeployed or
+its filesystem is reset; use persistent storage for durable accounts.
+
 ## 2. Architecture
 
 ```

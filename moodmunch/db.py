@@ -13,6 +13,13 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS login_attempts (
+    username TEXT PRIMARY KEY, failures INTEGER NOT NULL, locked_until REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS prefs (
     user_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
     PRIMARY KEY (user_id, key)
