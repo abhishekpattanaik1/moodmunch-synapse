@@ -43,7 +43,7 @@ Rules:
 - When changing item_type, clear stale cuisine restrictions unless the user still asks for that cuisine. Category is not cuisine: Indian lassi is a drink even though its cuisine is Indian. Preserve allergies, diet and budget unless changed explicitly.
 - needs values from: {NEED_TAGS}. hot_served = wants a hot dish, cold_served = wants a cold/cooling dish.
 - cuisines are capitalised names such as Chinese, Italian, Indian.
-- Normalize allergies to peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, sesame; preserve other ingredient allergies as lowercase names.
+- Infer allergy meaning and return canonical labels: peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, sesame. Interpret general nut allergies as separate peanut and tree_nut updates, seafood allergies as separate fish and shellfish updates, and ingredient synonyms (including lactose intolerance) semantically. Preserve other ingredient allergies as lowercase names. The application has no alias or regex parser to correct your interpretation.
 - Understand the user's intended action and selection semantically from their current message and conversation. Do not require prescribed wording, commands, keywords, or exact example sentences.
 - For a purchase selection, resolve the intended set of dishes: a single item, multiple named or position-referenced items, a subset with exclusions, or the complete latest recommendation set. Represent the resulting set as dish_refs using exact catalog IDs, one of each. A collective reference refers to the relevant conversation selection, never the entire catalog.
 - For a revision to a pending selection, use the supplied pending items and return select_dish with the complete revised dish_refs. Preserve items not removed by the user. Keep recommendations, selection, and final confirmation distinct.
@@ -95,7 +95,6 @@ def _validate_llm(d: Dict) -> Parsed:
             vals = [val] if not isinstance(val, list) else val
             for v in vals:
                 canon = str(v).strip().lower().replace(" ", "_")
-                canon = {"peanuts": "peanut", "tree_nuts": "tree_nut", "eggs": "egg"}.get(canon, canon)
                 ups.append(Update(f, op, canon, "saved" if op == "add" else scope))
             continue
         elif f in ("dislikes",) and op in ("add", "remove"):

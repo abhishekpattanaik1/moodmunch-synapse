@@ -1,8 +1,8 @@
 """Weather evidence: OpenWeather client with caching, graceful fallback and test fixtures."""
 from __future__ import annotations
 
-import re
 import time
+from urllib.parse import quote
 from typing import Callable, Dict, Optional, Tuple
 
 import requests
@@ -27,7 +27,7 @@ def classify(temp_c: float) -> str:
 
 
 def _slug(city: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", city.lower()).strip("-")
+    return quote("-".join(city.lower().split()), safe="-")
 
 
 def fetch_openweather(city: str, api_key: str, timeout: float = 6.0) -> Weather:

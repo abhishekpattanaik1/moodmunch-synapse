@@ -141,3 +141,7 @@ state remain enforced in code. The legacy offline parser has been removed. Tests
 ### Critic inference
 
 The Critic no longer uses regex claim matching. A separate LLM call reviews candidate explanations against structured catalog facts, user constraints and weather evidence. It handles paraphrases and negation and returns typed issues. Catalog membership, eligibility and structural checks remain deterministic. Invalid or unavailable semantic review withholds unchecked recommendations and asks for a retry.
+
+### No regex-based interpretation
+
+Application modules do not import or call Python regex. Dialogue and Critic use LLM inference for language understanding and semantic review. Allergy labels come from the model rather than a keyword/alias table. Standard JSON decoding validates model responses; standard URL encoding formats weather evidence identifiers. Typed catalog comparisons, numeric limits and database operations remain deterministic.

@@ -13,7 +13,7 @@ from moodmunch.agents.preference import apply_updates  # noqa: E402
 from moodmunch.agents.recommender import recommend  # noqa: E402
 from moodmunch.catalog import load_catalog  # noqa: E402
 from moodmunch.db import Database  # noqa: E402
-from moodmunch.filters import canonicalize_allergens, eligible_dishes, violations  # noqa: E402
+from moodmunch.filters import eligible_dishes, violations  # noqa: E402
 from moodmunch.llm import LLMError, extract_json  # noqa: E402
 from moodmunch.schemas import Parsed, UserContext, Update  # noqa: E402
 from moodmunch.service import MoodMunch  # noqa: E402
@@ -39,11 +39,11 @@ class TestCatalog(unittest.TestCase):
 
 
 class TestFilters(unittest.TestCase):
-    def test_allergen_aliases(self):
-        self.assertEqual(canonicalize_allergens("peanuts"), ["peanut"])
-        self.assertCountEqual(canonicalize_allergens("nuts"), ["peanut", "tree_nut"])
-        self.assertEqual(canonicalize_allergens("prawns"), ["shellfish"])
-        self.assertEqual(canonicalize_allergens("lactose"), ["dairy"])
+    def test_structured_allergens_are_preserved(self):
+        ctx, _, _ = apply_updates(UserContext(), [
+            Update("allergies", "add", "peanut"),
+            Update("allergies", "add", "tree_nut")])
+        self.assertEqual(ctx.allergies, ["peanut", "tree_nut"])
 
     def test_peanut_allergy_blocks_kung_pao(self):
         ctx = UserContext(allergies=["peanut"])
@@ -135,7 +135,7 @@ class TestLLMGuards(unittest.TestCase):
             {"field": "budget", "op": "set", "value": "₹250", "scope": "session"},
             {"field": "diet", "op": "set", "value": "carnivore"},
             {"field": "evil", "op": "set", "value": 1},
-            {"field": "allergies", "op": "add", "value": "peanuts"}]})
+            {"field": "allergies", "op": "add", "value": "peanut"}]})
         self.assertEqual(p.intent, "other")
         got = {(u.field, u.value) for u in p.updates}
         self.assertEqual(got, {("budget", 250), ("allergies", "peanut")})
@@ -191,7 +191,7 @@ class TestPreferenceAgent(unittest.TestCase):
         ctx = UserContext()
         new, notes, saved = apply_updates(ctx, [
             Update("diet", "set", "vegetarian", "saved"), Update("budget", "set", 200, "session"),
-            Update("allergies", "add", "peanuts", "saved")])
+            Update("allergies", "add", "peanut", "saved")])
         self.assertEqual(new.diet, "vegetarian")
         self.assertEqual(new.allergies, ["peanut"])
         self.assertEqual(saved, {"diet", "allergies"})

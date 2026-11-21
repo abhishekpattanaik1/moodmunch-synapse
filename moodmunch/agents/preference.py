@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import List, Optional, Sequence, Set, Tuple
 
 from ..db import Database
-from ..filters import canonicalize_allergens
 from ..schemas import DIET_LABEL, LIST_FIELDS, SAVED_FIELDS, UserContext, Update
 
 SPICE_LABEL = {0: "no spice", 1: "mild", 2: "medium", 3: "hot"}
@@ -27,7 +26,7 @@ def _norm(field: str, value):
     if field == "dislikes" and isinstance(value, str):
         return value.lower().strip()
     if field == "allergies" and isinstance(value, str):
-        return canonicalize_allergens(value)[0]
+        return value.strip().lower()
     if field == "city" and isinstance(value, str):
         return value.strip().title()
     return value
