@@ -131,12 +131,16 @@ class TestLLMGuards(unittest.TestCase):
                     _validate_llm({"intent": "select_dish", "dish_refs": refs})
 
     def test_llm_output_is_validated(self):
-        p = _validate_llm({"intent": "bogus", "updates": [
+        with self.assertRaises(ValueError):
+            _validate_llm({"intent": "bogus", "updates": []})
+        with self.assertRaises(ValueError):
+            _validate_llm({"intent": "recommend", "updates": [
+                {"field": "evil", "op": "set", "value": 1}]})
+        p = _validate_llm({"intent": "recommend", "updates": [
             {"field": "budget", "op": "set", "value": "₹250", "scope": "session"},
             {"field": "diet", "op": "set", "value": "carnivore"},
-            {"field": "evil", "op": "set", "value": 1},
             {"field": "allergies", "op": "add", "value": "peanut"}]})
-        self.assertEqual(p.intent, "other")
+        self.assertEqual(p.intent, "recommend")
         got = {(u.field, u.value) for u in p.updates}
         self.assertEqual(got, {("budget", 250), ("allergies", "peanut")})
 
@@ -222,7 +226,7 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
                           CAT, UserContext(), None, llm=llm)
         self.assertFalse(v.ok)
         self.assertEqual(v.issues[0]["code"], "false_claim")
-        llm.complete_json.assert_called_once()
+        self.assertEqual(llm.complete_json.call_count, 2)
 
     def test_malformed_picks_are_rejected_without_crashing(self):
         for pick in (None, "dish", {}, {"id": []}, {"id": 42},
@@ -249,6 +253,21 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         payload = llm.complete_json.call_args.args[1]
         self.assertIn("Not vegan; contains dairy.", payload)
 
+    def test_critic_receives_explicit_permissions_and_only_actual_allergies(self):
+        import json
+        from unittest.mock import Mock
+        llm=Mock()
+        llm.complete_json.return_value={'issues':[]}
+        ctx=UserContext(diet='non_veg',allergies=['egg'],dislikes=['fish','chicken'],max_spice=0)
+        verdict=critic.review([{'id':'greek_salad','reason':'Contains feta and vegetables.'}],
+                              CAT,ctx,None,llm=llm)
+        self.assertTrue(verdict.ok)
+        constraints=json.loads(llm.complete_json.call_args.args[1])['user_constraints']
+        self.assertEqual(set(constraints['allowed_dish_diets']),{'vegan','vegetarian','eggetarian','non_veg'})
+        self.assertIsNone(constraints['required_dish_diet'])
+        self.assertEqual(constraints['allergies'],['egg'])
+        self.assertNotIn('diet',constraints)
+
     def test_critic_model_failure_does_not_approve(self):
         from unittest.mock import Mock
         llm = Mock()
@@ -260,12 +279,39 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         llm.complete_json.side_effect = LLMError("unavailable")
         self.assertFalse(critic.review([{"id": "masala_oats", "reason": "A warm bowl."}], CAT, UserContext(), None, llm=llm).ok)
 
+    def test_critic_reassesses_unsupported_rejection(self):
+        import json
+        from unittest.mock import Mock
+        llm=Mock()
+        llm.complete_json.side_effect=[{'issues':[{
+            'dish_id':'greek_salad','code':'false_claim',
+            'detail':'Dairy conflicts with an egg allergy.'}]}, {'issues':[]}]
+        verdict=critic.review([{'id':'greek_salad','reason':'Contains feta and vegetables.'}],
+                              CAT,UserContext(allergies=['egg']),None,llm=llm)
+        self.assertTrue(verdict.ok)
+        self.assertEqual(llm.complete_json.call_count,2)
+        audit=json.loads(llm.complete_json.call_args.args[1])
+        self.assertEqual(audit['user_constraints']['allergies'],['egg'])
+        self.assertEqual(len(audit['proposed_rejections']),1)
+
+    def test_failed_rejection_audit_does_not_approve(self):
+        from unittest.mock import Mock
+        llm=Mock()
+        llm.complete_json.side_effect=[{'issues':[{
+            'dish_id':'greek_salad','code':'unsupported_claim','detail':'Needs review.'}]},
+            LLMError('unavailable')]
+        verdict=critic.review([{'id':'greek_salad','reason':'Contains feta.'}],
+                              CAT,UserContext(),None,llm=llm)
+        self.assertFalse(verdict.ok)
+        self.assertIn('critic_error',[i['code'] for i in verdict.issues])
+
     def test_fallback_explanations_are_verified(self):
         from dataclasses import replace
         from moodmunch.graph import build_nodes
         app = make_app()
         dish = replace(CAT["paneer_tikka_bowl"], description="A vegan pick")
         app.llm.complete_json.side_effect = [
+            {"issues": [{"dish_id": dish.id, "code": "false_claim", "detail": "Contains dairy"}]},
             {"issues": [{"dish_id": dish.id, "code": "false_claim", "detail": "Contains dairy"}]},
             {"issues": []}]
         app.deps.catalog = {dish.id: dish}
@@ -277,7 +323,7 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         self.assertEqual(result["verdict"].action, "fallback")
         self.assertTrue(result["candidates"])
         self.assertEqual(result["candidates"][0]["reason"], "Matches your current food constraints.")
-        self.assertEqual(app.llm.complete_json.call_count, 2)
+        self.assertEqual(app.llm.complete_json.call_count, 3)
 
     def test_unavailable_critic_withholds_picks_in_graph(self):
         from moodmunch.graph import build_nodes

@@ -35,6 +35,8 @@ def card(dish: Dish, reason: str = "", favorite: bool = False) -> Dict[str, Any]
 
 def friendly_summary(ctx) -> str:
     parts = []
+    if ctx.requested_diet:
+        parts.append("requested " + ctx.requested_diet.replace("_", "-"))
     if ctx.item_type:
         parts.append(f"type: {ctx.item_type}")
     if ctx.serving_temperature:
@@ -79,7 +81,7 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         parts.append("✔️ " + " · ".join(notes))
 
     if outcome == "critic_unavailable":
-        parts.append("I couldn't verify the recommendations with the language model. Please try again; I haven't approved any unchecked dishes.")
+        parts.append("I'm having trouble finding a suitable recommendation right now. Please try again in a moment.")
     elif outcome == "recommended":
         cands = state.get("candidates") or []
         for c in cands:
@@ -167,7 +169,10 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
             err = weather.error if weather is not None and weather.error else "no city given"
             parts.append(f"I couldn't get the weather ({err}). Tell me your city, e.g. *I'm in Delhi*.")
     elif intent == "llm_error":
-        parts.append("I couldn't reach or understand the language model's response. Please try your message again. I haven't changed your preferences or placed an order.")
+        parts.append("I couldn't process your message just now. Please try again in a moment. Your preferences are unchanged, and no order was placed.")
+    elif intent == "clarify":
+        question = state["parsed"].clarification
+        parts.append(question or "Which part would you like to change: the meal, drink, budget, or selected dishes?")
     elif intent == "greet":
         parts.append("Hi! I'm **MoodMunch** 🍜 — I suggest meals based on the weather, your tastes and your budget.\n\n" + HELP)
     elif intent == "thanks":

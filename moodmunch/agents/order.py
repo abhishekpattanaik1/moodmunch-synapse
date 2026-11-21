@@ -50,7 +50,8 @@ def handle(
             return {"outcome": "unknown_dish", "data": {"problem": "Please confirm the order through chat."}}
         return _confirm(session, catalog, db)
 
-    dish_id = parsed.dish_ref if parsed.dish_ref in catalog else None
+    reference = parsed.dish_ref or (parsed.dish_refs[0] if len(parsed.dish_refs) == 1 else None)
+    dish_id = reference if reference in catalog else None
     if dish_id is None and session.last_ordered and intent in ("favorite", "feedback"):
         dish_id = session.last_ordered  # "rate it 4 stars" right after ordering
 
