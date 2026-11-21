@@ -57,7 +57,7 @@ class TestDrinkRequests(unittest.TestCase):
         with patch('moodmunch.graph.critic_agent.review',return_value=Verdict(
                 ok=False,issues=[{'code':'unsupported_claim'}],flagged_ids=[])):
             result=app.chat(session,'Suggest cold drinks')
-        self.assertIn("couldn't verify",result.reply)
+        self.assertIn("trouble finding a suitable recommendation",result.reply)
         self.assertNotIn('Relaxing',result.reply)
 
     def test_cold_drinks_exclude_food_and_hot_drink_combos(self):
