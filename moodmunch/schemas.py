@@ -24,6 +24,7 @@ SAVED_FIELDS = ("diet", "allergies", "dislikes", "city", "address", "payment", "
 # Fields that change what we should recommend.
 RECOMMENDATION_FIELDS = (
     "diet", "allergies", "dislikes", "city", "budget", "max_spice", "cuisines", "needs", "wants",
+    "item_type", "serving_temperature",
 )
 LIST_FIELDS = ("allergies", "dislikes", "cuisines", "needs", "wants", "excluded_ids")
 
@@ -44,7 +45,7 @@ class Dish:
     fat: int
     ingredients: List[str]
     description: str = ""
-    photo_query: str = ""  # search phrase used by tools/fetch_photos.py
+    item_type: str = "food"  # food | drink | combo
     image: str = ""  # optional photo URL; local photos go in assets/dishes/<id>.jpg
 
     @classmethod
@@ -57,6 +58,8 @@ class UserContext:
     """Structured constraints shared by every agent (the 'context' that must not be lost)."""
 
     city: Optional[str] = None
+    item_type: Optional[str] = None  # requested food | drink | combo
+    serving_temperature: Optional[str] = None  # requested hot | cold
     diet: Optional[str] = None  # most permissive diet allowed; None = no restriction
     allergies: List[str] = field(default_factory=list)
     dislikes: List[str] = field(default_factory=list)
@@ -84,6 +87,10 @@ class UserContext:
         parts = []
         if self.city:
             parts.append(f"city={self.city}")
+        if self.item_type:
+            parts.append(f"item_type={self.item_type}")
+        if self.serving_temperature:
+            parts.append(f"serving_temperature={self.serving_temperature}")
         if self.diet:
             parts.append(f"diet={self.diet}")
         if self.allergies:

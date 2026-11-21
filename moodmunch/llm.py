@@ -7,7 +7,6 @@ different base_url. All chat understanding requires a configured LLM provider.
 from __future__ import annotations
 
 import json
-import re
 from typing import Any, Dict, List, Optional
 
 from .config import Settings, get_settings
@@ -20,23 +19,22 @@ class LLMError(RuntimeError):
 def extract_json(text: str) -> Dict[str, Any]:
     """Pull a JSON object out of a model reply (handles code fences and chatter)."""
     text = (text or "").strip()
-    m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
-    if m:
-        text = m.group(1).strip()
     try:
         obj = json.loads(text)
         if isinstance(obj, dict):
             return obj
     except json.JSONDecodeError:
         pass
-    start, end = text.find("{"), text.rfind("}")
-    if start != -1 and end > start:
+    decoder = json.JSONDecoder()
+    for index, char in enumerate(text):
+        if char != "{":
+            continue
         try:
-            obj = json.loads(text[start : end + 1])
-            if isinstance(obj, dict):
-                return obj
+            obj, _ = decoder.raw_decode(text[index:])
         except json.JSONDecodeError:
-            pass
+            continue
+        if isinstance(obj, dict):
+            return obj
     raise LLMError("model did not return valid JSON")
 
 

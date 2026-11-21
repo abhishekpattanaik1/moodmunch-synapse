@@ -84,7 +84,7 @@ def recommend(
     facts = [
         {"id": d.id, "name": d.name, "cuisine": d.cuisine, "diet": d.diet, "price": d.price,
          "spice": d.spice, "tags": d.tags, "good_for_weather": d.weather_fit, "calories": d.calories,
-         "protein_g": d.protein, "allergens": d.allergens}
+         "protein_g": d.protein, "allergens": d.allergens, "item_type": d.item_type}
         for d, _ in shortlist
     ]
     user = (f"User wishes: {ctx.summary()}\nWeather: {weather.summary() if weather else 'unknown'}"
@@ -98,7 +98,6 @@ def recommend(
         cands = [{"id": str(p.get("id")), "reason": str(p.get("reason", "")).strip() or "",
                   "score": 0.0} for p in picks if isinstance(p, dict)][:TOP_K]
         if cands:
-            by_id = {c["id"]: c for c in base}
             for c in cands:  # fall back to our template text if the model gave no reason
                 if not c["reason"]:
                     d = catalog.get(c["id"])

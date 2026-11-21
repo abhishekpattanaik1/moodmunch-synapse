@@ -7,58 +7,12 @@ functions, so "safe" has exactly one definition.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .schemas import DIET_RANK, Dish, UserContext, Weather
 
 KNOWN_ALLERGENS = {"peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish", "fish", "sesame"}
-
-_ALIASES = {
-    "peanut": ["peanut", "peanuts", "groundnut", "groundnuts"],
-    "tree_nut": ["tree nut", "tree nuts", "almond", "almonds", "cashew", "cashews", "walnut",
-                 "walnuts", "pistachio", "pistachios", "pine nut", "pine nuts", "hazelnut", "hazelnuts"],
-    "dairy": ["dairy", "milk", "lactose", "cheese", "butter", "ghee", "cream", "curd", "yogurt",
-              "yoghurt", "paneer"],
-    "gluten": ["gluten", "wheat", "maida", "celiac", "coeliac"],
-    "soy": ["soy", "soya", "soybean", "soybeans"],
-    "egg": ["egg", "eggs"],
-    "shellfish": ["shellfish", "prawn", "prawns", "shrimp", "crab", "lobster"],
-    "fish": ["fish"],
-    "sesame": ["sesame", "til"],
-}
-# Generic words that conservatively map to several allergens.
-_GENERIC = {"nuts": ["peanut", "tree_nut"], "nut": ["peanut", "tree_nut"], "seafood": ["shellfish", "fish"]}
-
-
-def canonicalize_allergens(text: str) -> List[str]:
-    """'peanuts and cashews' -> ['peanut','tree_nut']. Unknown words are kept as raw strings."""
-    low = text.lower().strip()
-    found: List[str] = []
-    for canon, words in _ALIASES.items():
-        if any(re.search(rf"\b{re.escape(w)}\b", low) for w in words):
-            found.append(canon)
-    for word, canons in _GENERIC.items():
-        if re.search(rf"\b{word}\b", low):
-            found.extend(c for c in canons if c not in found)
-    if not found and low:
-        found = [low]
-    return found
-
-
-def normalize_diet(text: str) -> Optional[str]:
-    low = text.lower()
-    if re.search(r"\bnon[\s_-]?veg", low):
-        return "non_veg"
-    if "vegan" in low:
-        return "vegan"
-    if "eggetarian" in low:
-        return "eggetarian"
-    if re.search(r"\bveg(etarian|gie|gies)?\b", low):
-        return "vegetarian"
-    return None
-
 
 # ---- violations ------------------------------------------------------------------
 @dataclass
@@ -86,6 +40,10 @@ def violations(dish: Dish, ctx: UserContext, ratings: Optional[Dict[str, int]] =
     """All HARD constraint violations of `dish` under `ctx` (empty list = safe)."""
     out: List[Violation] = []
     hay = _haystack(dish)
+    if ctx.item_type and dish.item_type != ctx.item_type:
+        out.append(Violation("item_type", f"is {dish.item_type}, but you requested {ctx.item_type}"))
+    if ctx.serving_temperature and f"{ctx.serving_temperature}_served" not in dish.tags:
+        out.append(Violation("serving_temperature", f"is not served {ctx.serving_temperature} as requested"))
     for a in ctx.allergies:
         if a in KNOWN_ALLERGENS:
             if a in dish.allergens:

@@ -8,8 +8,7 @@
 The Recommender⇄Critic loop is bounded by MAX_REVISIONS; after that the Critic
 substitutes a deterministic, verified fallback so a turn always terminates safely.
 
-If `langgraph` is not installed the same node functions run on a tiny built-in
-executor, so unit tests and offline demos work without it.
+LangGraph is a required application dependency.
 """
 from __future__ import annotations
 
@@ -131,7 +130,11 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
     def critic(state: GraphState) -> Dict[str, Any]:
         session = state["session"]
         verdict = critic_agent.review(state.get("candidates", []), cat, session.ctx, state.get("weather"),
-                                      state.get("ratings"))
+                                      state.get("ratings"), llm=llm)
+        if any(issue["code"] == "critic_error" for issue in verdict.issues):
+            verdict.action = "fallback"
+            return {"verdict": verdict, "candidates": [], "outcome": "critic_unavailable",
+                    "trace": _ev(state, "Critic", "LLM review unavailable", issues=verdict.issues)}
         revisions = state.get("revisions", 0)
         if verdict.ok:
             return {"verdict": verdict,
@@ -141,16 +144,17 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
                                              state.get("favorites", []), state.get("ratings", {}))
             fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                   state.get("ratings"))
+                                                   state.get("ratings"), llm=llm)
             if not fallback_verdict.ok:
                 # Catalog descriptions can contain unsupported claims too. Use a
                 # factual explanation, then verify the replacement independently.
                 cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
                 fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                       state.get("ratings"))
+                                                       state.get("ratings"), llm=llm)
                 if not fallback_verdict.ok:
                     cands = []
             return {"verdict": verdict, "candidates": cands,
+                    "outcome": "critic_unavailable" if any(i["code"] == "critic_error" for i in fallback_verdict.issues) else "",
                     "trace": _ev(state, "Critic", "rejected -> deterministic fallback", issues=verdict.issues,
                                  fallback_issues=fallback_verdict.issues)}
         verdict.action = "revise"
@@ -167,7 +171,7 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
     def respond(state: GraphState) -> Dict[str, Any]:
         session, intent = state["session"], state["intent"]
         outcome, data = state.get("outcome", ""), state.get("data") or {}
-        if intent == "recommend":
+        if intent == "recommend" and outcome != "critic_unavailable":
             cands = state.get("candidates") or []
             outcome = "recommended" if cands else "no_results"
             if cands:
@@ -209,28 +213,6 @@ CONDITIONAL_EDGES = {
 }
 
 
-class _BuiltinGraph:
-    """Minimal executor with the same semantics, used when langgraph is unavailable."""
-
-    engine = "builtin"
-
-    def __init__(self, nodes: Dict[str, Callable]):
-        self.nodes = nodes
-
-    def invoke(self, state: Dict[str, Any]) -> Dict[str, Any]:
-        node, steps = "dialogue", 0
-        while node != END:
-            steps += 1
-            if steps > 25:
-                raise RuntimeError("graph did not terminate")
-            state.update(self.nodes[node](state) or {})
-            if node in CONDITIONAL_EDGES:
-                node = CONDITIONAL_EDGES[node][0](state)
-            else:
-                node = FIXED_EDGES[node]
-        return state
-
-
 class _LangGraph:
     engine = "langgraph"
 
@@ -241,21 +223,16 @@ class _LangGraph:
         return self.compiled.invoke(state)
 
 
-def build_graph(deps: Deps, prefer_langgraph: bool = True):
+def build_graph(deps: Deps):
+    from langgraph.graph import END as LG_END, START, StateGraph
+
     nodes = build_nodes(deps)
-    if prefer_langgraph:
-        try:
-            from langgraph.graph import END as LG_END, START, StateGraph
-        except ImportError:
-            pass
-        else:
-            g = StateGraph(GraphState)
-            for name, fn in nodes.items():
-                g.add_node(name, fn)
-            g.add_edge(START, "dialogue")
-            for src, dst in FIXED_EDGES.items():
-                g.add_edge(src, LG_END if dst == END else dst)
-            for src, (router, targets) in CONDITIONAL_EDGES.items():
-                g.add_conditional_edges(src, router, {t: t for t in targets})
-            return _LangGraph(g.compile())
-    return _BuiltinGraph(nodes)
+    g = StateGraph(GraphState)
+    for name, fn in nodes.items():
+        g.add_node(name, fn)
+    g.add_edge(START, "dialogue")
+    for src, dst in FIXED_EDGES.items():
+        g.add_edge(src, LG_END if dst == END else dst)
+    for src, (router, targets) in CONDITIONAL_EDGES.items():
+        g.add_conditional_edges(src, router, {t: t for t in targets})
+    return _LangGraph(g.compile())

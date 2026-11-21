@@ -9,7 +9,8 @@ from __future__ import annotations
 import base64
 import html
 from functools import lru_cache
-from typing import Any, Dict, Iterable, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 from .config import ROOT
 from .schemas import DIET_LABEL, Dish, UserContext, Weather
@@ -65,18 +66,25 @@ def e(x: Any) -> str:
 
 # ------------------------------------------------------------------ dish visuals
 @lru_cache(maxsize=64)
+def _photo_data(path: str, modified_ns: int, size: int, mime: str) -> str:
+    """Cache image bytes by file version so newly installed photos appear."""
+    return f"data:image/{mime};base64," + base64.b64encode(Path(path).read_bytes()).decode()
+
+
 def _local_photo(dish_id: str) -> Optional[str]:
     for ext, mime in (("jpg", "jpeg"), ("jpeg", "jpeg"), ("png", "png"), ("webp", "webp")):
         p = ASSET_DIR / f"{dish_id}.{ext}"
-        if p.exists():
-            return f"data:image/{mime};base64," + base64.b64encode(p.read_bytes()).decode()
+        if p.is_file():
+            stat = p.stat()
+            return _photo_data(str(p), stat.st_mtime_ns, stat.st_size, mime)
     return None
 
 
 def photo_uri(dish_id: str, image: str = "") -> Optional[str]:
-    if image.startswith(("http://", "https://")):
-        return image
-    return _local_photo(dish_id)
+    local = _local_photo(dish_id)
+    if local:
+        return local
+    return image if image.startswith(("http://", "https://")) else None
 
 
 def circle(dish_id: str, cuisine: str, image: str = "", size: int = 120) -> str:
@@ -159,6 +167,10 @@ def dish_card(c: Dict[str, Any], catalog_image: str = "") -> str:
 
 def filter_chips(ctx: UserContext) -> str:
     chips: List[str] = []
+    if ctx.item_type:
+        chips.append({"drink": "Drinks only", "food": "Food only", "combo": "Combos only"}[ctx.item_type])
+    if ctx.serving_temperature:
+        chips.append("Served " + ctx.serving_temperature)
     if ctx.diet:
         chips.append(f"🥗 {DIET_LABEL.get(ctx.diet, ctx.diet)}")
     chips += [f"⚠️ No {a.replace('_', ' ')}" for a in ctx.allergies]

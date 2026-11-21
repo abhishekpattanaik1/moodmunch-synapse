@@ -42,20 +42,10 @@ the agents' reason), a simulated-checkout card, and a "How I decided" agent trac
 Japanese, Mexican, Mediterranean, Continental, Dessert, Beverage). Browse them on the **Menu** page, tap a
 cuisine pill on Discover, or just say *"I want Thai"*. Saying *"Indian"* also covers South Indian and street food.
 
-**Real food photos — one command (run on your machine, needs internet):**
-```bash
-python -m tools.fetch_photos --dry-run     # preview which photo would be chosen per dish
-python -m tools.fetch_photos               # download, square-crop to 640px -> assets/dishes/<id>.jpg
-python -m tools.fetch_photos --only masala_dosa --force   # redo one dish
-```
-It pulls only CC0 / public-domain / CC BY / CC BY-SA images from Wikimedia Commons and writes the required
-attribution to `assets/dishes/CREDITS.md` (keep it, and cite it in your report). Search can pick a wrong
-image, so eyeball the results and drop your own `<dish_id>.jpg` over any you dislike.
-
-**Manual photos:** drop `assets/dishes/<dish_id>.jpg` (ids are in `data/dishes.json`) or set `"image": "https://…"`
-on a dish. Without a photo each dish gets a coloured emoji disc. Use photos you own or that are licensed
-(your own, Unsplash/Pexels) — don't copy images from Zomato/Swiggy. Styling lives in `moodmunch/ui.py`
-(colours at the top: `BRAND_A`, `BRAND_B`).
+**Food photographs:** the catalog uses local images in `assets/dishes/<dish_id>.jpg`.
+Replace a photo using the same dish ID to update it. Source and license information
+is preserved in `assets/dishes/CREDITS.md` and `photo_sources.json`; credits are
+also available through the UI. The former download script has been removed.
 
 ## 2. Architecture
 
@@ -73,7 +63,7 @@ on a dish. Without a photo each dish gets a coloured emoji disc. Use photos you 
 | Weather | OpenWeather call, 10-min cache, timeout, graceful fallback, timestamped evidence id | no |
 | Preference | Single owner of `UserContext`; saved vs. this-chat-only updates; reloads favorites/ratings | no |
 | Recommender | Hard filters **in code** → deterministic ranking → optional LLM re-rank + one-line reasons | optional |
-| Critic | Independently re-derives the safe pool; checks grounding, constraints, false claims ("vegan", "gluten-free"…); bounded revise loop with verified fallback | no (rules) |
+| Critic | Re-derives the eligible pool in code, then uses independent LLM inference to review explanation claims against catalog facts and context; bounded revise loop and reviewed fallback | yes |
 | Order | Strict state machine `idle → pending → placed`; re-checks allergy/diet at confirmation | no |
 
 ### Design decisions (and why)
@@ -105,18 +95,16 @@ The **single-agent baseline** gets the same catalog, the weather (generously sup
 ## 5. Project layout
 ```
 app.py                 Streamlit UI (Discover/Chat, Menu, Favorites, Orders, Preferences, Weather, About)
-chat_cli.py            terminal chat for quick tests
 moodmunch/
   graph.py             LangGraph wiring + built-in fallback runner
   service.py           MoodMunch.chat(): the one entry point
   agents/              dialogue, preference, recommender, critic, order
   filters.py           deterministic constraint engine + ranking
   weather.py llm.py db.py schemas.py respond.py config.py catalog.py
-data/dishes.json       58 dishes, 12 cuisines (each has a photo_query for the photo fetcher)
-tools/fetch_photos.py  downloads openly licensed dish photos from Wikimedia Commons
+data/dishes.json       58 dishes, 12 cuisines, diet/allergen/category metadata
 eval/                  scenarios.py (31) · run_eval.py
 tests/test_core.py     40 offline tests
-assets/dishes/         put real dish photos here
+assets/dishes/         local photographs and source/license credits
 moodmunch/ui.py        CSS theme + HTML builders for the UI
 ```
 
@@ -149,3 +137,11 @@ including confirmations and follow-ups. It does not run the regex parser or
 silently fall back to it. If interpretation fails, the app asks the user to retry.
 Structured validation, catalog constraints, Critic checks, and the pending-order
 state remain enforced in code. The legacy offline parser has been removed. Tests use explicit model-response fixtures instead of a runtime parser.
+
+### Critic inference
+
+The Critic no longer uses regex claim matching. A separate LLM call reviews candidate explanations against structured catalog facts, user constraints and weather evidence. It handles paraphrases and negation and returns typed issues. Catalog membership, eligibility and structural checks remain deterministic. Invalid or unavailable semantic review withholds unchecked recommendations and asks for a retry.
+
+### No regex-based interpretation
+
+Application modules do not import or call Python regex. Dialogue and Critic use LLM inference for language understanding and semantic review. Allergy labels come from the model rather than a keyword/alias table. Standard JSON decoding validates model responses; standard URL encoding formats weather evidence identifiers. Typed catalog comparisons, numeric limits and database operations remain deterministic.

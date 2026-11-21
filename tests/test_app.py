@@ -13,6 +13,8 @@ class TestChatRecommendations(unittest.TestCase):
         from unittest.mock import Mock
         llm = Mock(enabled=True)
         def response(system, user, **kwargs):
+            if "independent Critic" in system:
+                return {"issues": []}
             if "SHORTLIST:" in user:
                 return {"picks": []}
             return {"intent": "recommend", "updates": [

@@ -16,6 +16,8 @@ class TestRecommenderChat(unittest.TestCase):
             prompts = []
 
             def complete_json(self, system, user, **kwargs):
+                if "independent Critic" in system:
+                    return {"issues": []}
                 if "SHORTLIST:" not in user:
                     return {"intent": "recommend", "updates": [
                         {"field": "diet", "op": "set", "value": "vegetarian"},
@@ -44,6 +46,7 @@ class TestRecommenderChat(unittest.TestCase):
                 {"field": "diet", "op": "set", "value": "vegetarian"},
                 {"field": "budget", "op": "set", "value": 200}]},
             {"picks": []},
+            {"issues": []},
         ]
         app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
         result = app.chat(app.new_session("more-test", "Pune"), "Show more vegetarian food under 200")

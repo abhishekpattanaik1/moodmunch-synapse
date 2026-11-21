@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import List, Optional, Sequence, Set, Tuple
 
 from ..db import Database
-from ..filters import canonicalize_allergens
 from ..schemas import DIET_LABEL, LIST_FIELDS, SAVED_FIELDS, UserContext, Update
 
 SPICE_LABEL = {0: "no spice", 1: "mild", 2: "medium", 3: "hot"}
@@ -27,7 +26,7 @@ def _norm(field: str, value):
     if field == "dislikes" and isinstance(value, str):
         return value.lower().strip()
     if field == "allergies" and isinstance(value, str):
-        return canonicalize_allergens(value)[0]
+        return value.strip().lower()
     if field == "city" and isinstance(value, str):
         return value.strip().title()
     return value
@@ -84,6 +83,13 @@ def apply_updates(ctx: UserContext, updates: Sequence[Update]) -> Tuple[UserCont
             elif u.op == "remove":
                 cur = [x for x in cur if str(x).lower() != str(v).lower()]
             setattr(new, f, cur)
+        if f == "item_type" and getattr(new, f) != before:
+            # A new category starts a fresh cuisine/temperature selection unless
+            # the model explicitly supplies those constraints in this turn.
+            if not any(update.field == "cuisines" for update in updates):
+                new.cuisines = []
+            if not any(update.field == "serving_temperature" for update in updates):
+                new.serving_temperature = None
         changed = getattr(new, f) != before
         if changed and u.scope == "saved" and f in SAVED_FIELDS:
             saved.add(f)

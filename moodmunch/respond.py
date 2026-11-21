@@ -35,6 +35,10 @@ def card(dish: Dish, reason: str = "", favorite: bool = False) -> Dict[str, Any]
 
 def friendly_summary(ctx) -> str:
     parts = []
+    if ctx.item_type:
+        parts.append(f"type: {ctx.item_type}")
+    if ctx.serving_temperature:
+        parts.append(f"served {ctx.serving_temperature}")
     if ctx.diet:
         parts.append(DIET_LABEL.get(ctx.diet, ctx.diet).lower())
     if ctx.allergies:
@@ -74,7 +78,9 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
     if notes:
         parts.append("✔️ " + " · ".join(notes))
 
-    if outcome == "recommended":
+    if outcome == "critic_unavailable":
+        parts.append("I couldn't verify the recommendations with the language model. Please try again; I haven't approved any unchecked dishes.")
+    elif outcome == "recommended":
         cands = state.get("candidates") or []
         for c in cands:
             cards.append(card(catalog[c["id"]], c.get("reason", ""), c["id"] in favorites))
