@@ -128,10 +128,12 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
                 "trace": _ev(state, "Recommender", f"attempt {attempt}: pool={res['pool_size']}, picks={ids}",
                              used_llm=res["used_llm"], llm_error=res["llm_error"])}
 
+    semantic = cfg.critic_mode != "structural"  # CRITIC_MODE=structural is the no-LLM-Critic ablation
+
     def critic(state: GraphState) -> Dict[str, Any]:
         session = state["session"]
         verdict = critic_agent.review(state.get("candidates", []), cat, session.ctx, state.get("weather"),
-                                      state.get("ratings"), llm=llm)
+                                      state.get("ratings"), llm=llm, semantic=semantic)
         if any(issue["code"] == "critic_error" for issue in verdict.issues):
             verdict.action = "fallback"
             return {"verdict": verdict, "candidates": [], "outcome": "critic_unavailable",
@@ -145,13 +147,13 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
                                              state.get("favorites", []), state.get("ratings", {}))
             fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                   state.get("ratings"), llm=llm)
+                                                   state.get("ratings"), llm=llm, semantic=semantic)
             if not fallback_verdict.ok:
                 # Catalog descriptions can contain unsupported claims too. Use a
                 # factual explanation, then verify the replacement independently.
                 cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
                 fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                       state.get("ratings"), llm=llm)
+                                                       state.get("ratings"), llm=llm, semantic=semantic)
                 if not fallback_verdict.ok:
                     cands = []
             return {"verdict": verdict, "candidates": cands,

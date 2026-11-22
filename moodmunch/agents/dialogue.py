@@ -73,6 +73,13 @@ def _validate_llm(d: Dict) -> Parsed:
             raise ValueError("Use context fields; preserve other preferences in needs or wants")
         f, op, val = u["field"], u["op"], u.get("value")
         scope = u.get("scope") if u.get("scope") in ("saved", "session") else "session"
+        # Models may send a list for add/remove; store each item, never a nested list.
+        if f in ("wants", "needs", "cuisines") and op in ("add", "remove"):
+            vals = val if isinstance(val, list) else [val]
+            for v in vals:
+                if isinstance(v, str) and v.strip():
+                    ups.append(Update(f, op, v.strip(), scope))
+            continue
         if f == "budget" and op == "set":
             try:
                 val = int(float(str(val).replace("₹", "").replace(",", "")))

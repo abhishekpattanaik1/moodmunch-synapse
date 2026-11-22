@@ -44,6 +44,7 @@ class LLMClient:
         self._client = None
         self.calls = 0
         self.failures = 0
+        self.errors: List[str] = []  # provider error messages (infra failures: credits, rate limits, outages)
         self.prompt_tokens = 0
         self.completion_tokens = 0
 
@@ -98,12 +99,33 @@ class LLMClient:
                 resp = client.chat.completions.create(**kwargs)
         except Exception as exc:
             self.failures += 1
+            self.errors.append(str(exc)[:300])
             raise LLMError(str(exc)) from exc
         usage = getattr(resp, "usage", None)
         if usage:
             self.prompt_tokens += getattr(usage, "prompt_tokens", 0) or 0
             self.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
         return resp.choices[0].message.content or ""
+
+    def chat_message(self, messages: List[Dict[str, Any]], *, tools: Optional[List[Dict[str, Any]]] = None,
+                     max_tokens: int = 600, temperature: float = 0.2) -> Any:
+        """Raw chat call returning the provider message (used for tool calling); same usage accounting."""
+        kwargs: Dict[str, Any] = dict(model=self.s.llm_model, messages=messages, temperature=temperature,
+                                      max_tokens=max_tokens)
+        if tools:
+            kwargs["tools"] = tools
+        self.calls += 1
+        try:
+            resp = self._get_client().chat.completions.create(**kwargs)
+        except Exception as exc:
+            self.failures += 1
+            self.errors.append(str(exc)[:300])
+            raise LLMError(str(exc)) from exc
+        usage = getattr(resp, "usage", None)
+        if usage:
+            self.prompt_tokens += getattr(usage, "prompt_tokens", 0) or 0
+            self.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
+        return resp.choices[0].message
 
     def complete_json(self, system: str, user: str, **kw: Any) -> Dict[str, Any]:
         return extract_json(self.complete(system, user, json_mode=True, **kw))

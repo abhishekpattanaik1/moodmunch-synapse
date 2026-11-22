@@ -52,7 +52,9 @@ def review(
     candidates: Sequence[Dict[str, Any]], catalog: Dict[str, Dish], ctx: UserContext,
     weather: Optional[Weather], ratings: Optional[Dict[str, int]] = None,
     llm: Optional[LLMClient] = None,
+    semantic: bool = True,
 ) -> Verdict:
+    """Deterministic checks always run; `semantic=False` skips the LLM claim review (ablation)."""
     pool = eligible_dishes(catalog, ctx, weather, ratings)
     pool_ids = {d.id for d in pool}
     issues: List[Dict[str, str]] = []
@@ -99,8 +101,8 @@ def review(
                        "detail": f"{len(pool)} safe dishes exist but none were picked"})
     # Structural/constraint failures need no model call. Otherwise review all
     # explanations in one independent LLM request, including fallback text.
-    if candidates and not issues:
-        facts = [{"dish": to_jsonable(catalog[c["id"]]), "reason": c["reason"]}
+    if candidates and not issues and semantic:
+        facts =[{"dish": to_jsonable(catalog[c["id"]]), "reason": c["reason"]}
                  for c in candidates]
         constraints = ctx.to_dict()
         # Present permissions as permissions, rather than an ambiguous raw
