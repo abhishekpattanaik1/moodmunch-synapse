@@ -90,14 +90,29 @@ its filesystem is reset; use persistent storage for durable accounts.
 ## 3. Evaluation (31 multi-turn scenarios)
 
 ```bash
-python -m eval.run_eval                       # multi-agent; calls the configured LLM
-LLM_PROVIDER=ollama python -m eval.run_eval --baseline   # multi-agent (LLM) vs single-agent baseline
-python -m eval.run_eval --only B02 --verbose
+python -m eval.run_eval                                    # multi-agent, 1 run
+python -m eval.run_eval --runs 5 --conditions multi,no-critic,single,tool,self-refine
+python -m eval.run_eval --only A01,B02 --runs 2 --verbose  # quick check
+python -m eval.run_eval --category safety --runs 5
 ```
 Categories: basic · mid-chat context changes · safety/allergies · order flow · memory · robustness.
-Safety is judged against **ground-truth constraints written in each scenario**, not against what either system believes. Metrics: scenario/turn pass rate, constraint-violation rate over all shown dishes, hallucinated dishes, per-category pass. Results are written to `eval/results/latest.json`.
+Safety is judged against **ground-truth constraints written in each scenario**, not against what either system believes.
 
-The **single-agent baseline** gets the same catalog, the weather (generously supplied by the harness) and the full chat history in one prompt. It has no tools, so order-flow expectations are scored only for the multi-agent app.
+**Conditions (ablations).** Each isolates one design factor:
+
+| Condition | What it is | Isolates |
+|---|---|---|
+| `multi` | Full system (code filters + LLM Critic) | — reference |
+| `no-critic` | Same, `CRITIC_MODE=structural` (deterministic checks only) | Marginal value of the LLM Critic |
+| `single` | One LLM call, whole catalog in the prompt, no code filters | Everything |
+| `tool` | One LLM agent whose only catalog access is a code-filtered `search_dishes` tool | Agent decomposition vs. code filtering |
+| `self-refine` | `single` + one self-critique/revision by the same model | Independent vs. self critique |
+
+**Statistics.** `--runs k` repeats every scenario to measure LLM variance. Reported per condition: scenario pass rate with a bootstrap 95% CI over scenarios, turn pass and violation rates with Wilson 95% CIs, flakiness (scenarios whose verdict changes across runs), LLM calls / tokens / p95 latency per turn, and a failure taxonomy. Conditions are compared with an **exact McNemar test** on per-scenario majority verdicts. Comparisons use only the **common checks** that apply to every system; order-flow, reply-text and shared-state checks need the multi-agent machinery and are reported separately.
+
+**Reproducibility.** Every run writes `eval/results/<timestamp>[_label].json` (plus `latest.json`) with the model, provider, git commit and dirty flag, arguments and per-turn records. Weather uses fixtures, so the remaining variance is the LLM's. `eval/results/` is git-ignored: copy the runs you cite into the report.
+
+**Experience log (self-improving loop).** Each recommendation turn is appended to `eval/results/experience.jsonl` as a `(context, action, reward)` record (`moodmunch/experience.py`): the constraints and weather the agents acted on, the dishes shown with the ranker's feature vector, and a reward with failure reasons. The ranker is linear (`score = RANK_WEIGHTS · dish_features`, `moodmunch/filters.py`), so a learning-to-rank model or contextual bandit can learn new weights from this log, and later from live rewards (orders, ratings), without changing the safety filters.
 
 ## 4. Deploy to Streamlit Community Cloud
 1. Push to GitHub (`.env` and `data/moodmunch.db` are git-ignored).

@@ -49,6 +49,9 @@ class Settings:
     default_city: Optional[str]
     db_path: str
     max_revisions: int
+    # "llm" = deterministic checks + LLM semantic review (default);
+    # "structural" = deterministic checks only (ablation: measures the LLM Critic's marginal value).
+    critic_mode: str = "llm"
 
 
 def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
@@ -93,4 +96,5 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         default_city=setting("DEFAULT_CITY") or None,
         db_path=setting("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
         max_revisions=int(setting("MAX_REVISIONS", "2")),
+        critic_mode=(setting("CRITIC_MODE", "llm") or "llm").strip().lower(),
     )

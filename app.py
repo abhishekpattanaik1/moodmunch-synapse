@@ -12,10 +12,12 @@ from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.login import require_login
 
 st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜", layout="wide",
-                   initial_sidebar_state="collapsed")
+                   initial_sidebar_state="expanded")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
 PAGES = ["🍴 Discover", "📖 Menu", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences", "🌤️ Weather", "ℹ️ About"]
+NAV_ICONS = [":material/explore:", ":material/restaurant_menu:", ":material/favorite:", ":material/receipt_long:",
+             ":material/tune:", ":material/partly_cloudy_day:", ":material/info:"]  # same order as PAGES
 DIET_OPTIONS = {"No restriction": None, "Vegan": "vegan", "Vegetarian": "vegetarian",
                 "Vegetarian + eggs": "eggetarian", "Non-veg": "non_veg"}
 SPICE_LEVELS = ["None", "Mild", "Medium", "Hot"]
@@ -93,9 +95,7 @@ def send(text: str) -> None:
 
 
 # ---------------------------------------------------------------- top bar
-c_logo, c_city, c_wx = st.columns([2.2, 2.4, 3], vertical_alignment="center")
-with c_logo:
-    st.markdown(ui.logo(), unsafe_allow_html=True)
+c_city, c_wx, _ = st.columns([2.4, 3, 2.2], vertical_alignment="center")
 with c_city:
     # keep the box in sync when the chat changes the city ("I moved to Chennai")
     if st.session_state.get("_ctx_city", "__unset__") != session.ctx.city:
@@ -109,9 +109,22 @@ with c_city:
 weather = current_weather()
 with c_wx:
     st.markdown(ui.weather_chip(weather), unsafe_allow_html=True)
-if st.session_state.get("nav_to"):  # set by buttons on other pages; must happen before the radio is created
+if st.session_state.get("page") not in PAGES:
+    st.session_state.page = PAGES[0]
+if st.session_state.get("nav_to"):  # set by buttons on other pages
     st.session_state.page = st.session_state.pop("nav_to")
-page = st.radio("Navigate", PAGES, horizontal=True, label_visibility="collapsed", key="page")
+with st.sidebar:
+    st.markdown(f'<div class="mm-nav-head">{ui.logo()}<div class="mm-nav-title">Explore</div></div>',
+                unsafe_allow_html=True)
+    # CSS-styled nav items (see "sidebar nav" in ui.CSS); the active page uses the primary style.
+    for i, name in enumerate(PAGES):
+        active = name == st.session_state.page
+        label = name.split(" ", 1)[-1]  # drop the emoji; a Material icon replaces it
+        if st.button(label, key=f"nav-{i}", icon=NAV_ICONS[i], type="primary" if active else "secondary",
+                     use_container_width=True) and not active:
+            st.session_state.page = name
+            st.rerun()
+page = st.session_state.page
 
 
 # ---------------------------------------------------------------- Discover
@@ -206,8 +219,9 @@ if page == PAGES[0]:
                     st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
                                 "Choose your city, mood, food, and budget below — I'll check the weather and find your next meal.")
             guided_prompt = None
-            with st.expander("Find a meal · choose your mood", expanded=not msgs):
-                st.caption("Choose below. I'll check your city's weather automatically.")
+            # Guided picker is a starting point only; once chatting, the message box takes over.
+            if not msgs:
+                st.caption("Choose below, or just type a message. I'll check your city's weather automatically.")
                 with st.form("meal_choices"):
                     cities = list(CITY_OPTIONS)
                     if session.ctx.city and session.ctx.city not in cities:

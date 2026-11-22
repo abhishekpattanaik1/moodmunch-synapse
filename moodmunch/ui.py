@@ -245,7 +245,10 @@ CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 html, body, [class*="css"], .stApp {{ font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif; }}
 .stApp {{ background: #FFFFFF; color: #1C1C1C; }}
-header[data-testid="stHeader"], footer, #MainMenu, [data-testid="stSidebar"], [data-testid="collapsedControl"] {{ display: none !important; }}
+footer, #MainMenu, [data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
+[data-testid="stStatusWidget"], [data-testid="stDecoration"] {{ display: none !important; }}
+/* header stays (transparent) only so the sidebar expand button works on narrow screens */
+header[data-testid="stHeader"] {{ background: transparent; }}
 .block-container {{ max-width: 1480px; padding: 1.1rem 1.5rem 6rem; }}
 
 /* ---- top bar ---- */
@@ -452,6 +455,51 @@ div[data-testid="stNumberInput"] [data-baseweb="input"] {{ border-radius: 12px; 
 .mm-pills span:nth-child(2n) {{ background: #F1E9F8; color: #654B79; }}
 .mm-pills span:nth-child(2n+1) {{ background: #EAF2DF; color: #4C6539; }}
 .mm-art-note {{ background: #FFF0E2; color: #834C30; }}
+/* ---- sidebar nav (buttons keyed nav-0..nav-N; active page = primary) ---- */
+section[data-testid="stSidebar"] {{ background: linear-gradient(180deg,#F4EFE4 0%,#EFE8DA 100%); border-right: 1px solid #E3DCCB; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{ padding-top: .25rem; }}
+section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{ gap: 6px; }}
+.mm-nav-head {{ padding: 0 6px 14px; margin-bottom: 4px; }}
+.mm-nav-head .mm-logo {{ font-size: 1.7rem; padding: 0; }}
+.mm-nav-head .mm-brand-sub {{ margin: 6px 0 0; }}
+.mm-nav-title {{ display: flex; align-items: center; gap: 10px; margin-top: 22px; font-size: .68rem; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; color: #8A8D7C; }}
+.mm-nav-title::after {{ content: ""; flex: 1; height: 1px; background: #DDD5C3; }}
+/* icon chip: each page gets its own soft colour */
+[class*="st-key-nav-"] button [data-testid="stIconMaterial"] {{
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 34px; height: 34px; border-radius: 11px; font-size: 19px;
+    transition: transform .18s ease;
+}}
+/* Streamlit's icon wrapper is a fixed 16px box; let it fit the 34px chip */
+[class*="st-key-nav-"] button span:has(> [data-testid="stIconMaterial"]) {{ width: auto !important; min-width: 34px; flex: 0 0 auto; margin-right: 6px; }}
+[class*="st-key-nav-"] button:hover [data-testid="stIconMaterial"] {{ transform: scale(1.08); }}
+.st-key-nav-0 [data-testid="stIconMaterial"] {{ background: #FFE6DA; color: #D95D39; }}
+.st-key-nav-1 [data-testid="stIconMaterial"] {{ background: #E6F0DA; color: #4C6A34; }}
+.st-key-nav-2 [data-testid="stIconMaterial"] {{ background: #FCE1E6; color: #C2415B; }}
+.st-key-nav-3 [data-testid="stIconMaterial"] {{ background: #FFF0CF; color: #A86F12; }}
+.st-key-nav-4 [data-testid="stIconMaterial"] {{ background: #ECE4F6; color: #6B4E91; }}
+.st-key-nav-5 [data-testid="stIconMaterial"] {{ background: #DDEEF6; color: #2F7194; }}
+.st-key-nav-6 [data-testid="stIconMaterial"] {{ background: #E7E9E2; color: #56604C; }}
+[class*="st-key-nav-"] button[kind="primary"] [data-testid="stIconMaterial"] {{ background: linear-gradient(135deg,{BRAND_A},{BRAND_B}); color: #fff; box-shadow: 0 4px 10px rgba(217,93,57,.3); }}
+[class*="st-key-nav-"] button {{
+    justify-content: flex-start; text-align: left; position: relative;
+    min-height: 50px; padding: 7px 14px 7px 9px !important; border-radius: 14px;
+    background: transparent; border: 1px solid transparent; box-shadow: none; color: #46533F;
+    transition: background .18s ease, transform .18s ease, box-shadow .18s ease, color .18s ease;
+}}
+[class*="st-key-nav-"] button p {{ font-size: .95rem; font-weight: 600; letter-spacing: .1px; }}
+[class*="st-key-nav-"] button > div {{ justify-content: flex-start; }}
+[class*="st-key-nav-"] button:hover {{ background: #FFFDF8; border-color: #E3DCCB; color: #AE4B2D; transform: translateX(4px); box-shadow: 0 4px 12px rgba(41,57,46,.06); }}
+[class*="st-key-nav-"] button[kind="primary"] {{
+    background: #FFFDF8; color: #D95D39; border: 1px solid #EBD9C8;
+    box-shadow: 0 8px 20px rgba(217,93,57,.14); transform: none;
+}}
+[class*="st-key-nav-"] button[kind="primary"]::before {{
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px;
+    border-radius: 0 4px 4px 0; background: linear-gradient(180deg,{BRAND_A},{BRAND_B});
+}}
+[class*="st-key-nav-"] button[kind="primary"]:hover {{ color: #D95D39; filter: none; }}
+[class*="st-key-nav-"] button:focus-visible {{ outline: 2px solid {BRAND_A}; outline-offset: 2px; }}
 @media (prefers-reduced-motion: reduce) {{ * {{ transition: none !important; }} }}
 @media (max-width: 900px) {{ .mm-hero-art {{ flex-basis: 125px; }} .mm-plate {{ width: 120px; height: 120px; font-size: 4rem; border-width: 8px; }} }}
 @media (max-width: 600px) {{ .mm-hero-art {{ display: none; }} .mm-discovery-note {{ font-size: .7rem; }} .mm-hero {{ padding: 25px; }} }}

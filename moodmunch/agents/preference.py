@@ -54,7 +54,9 @@ def _note(u: Update, new: UserContext, changed: bool) -> Optional[str]:
     if f == "max_spice":
         return "Spice limit removed" if op == "clear" else f"Spice level: {SPICE_LABEL.get(v, v)}" + suffix
     if f == "cuisines":
-        return "Cuisine filter removed" if op == "clear" else f"Cuisine: {', '.join(v)}"
+        # show the resulting filter: for add/remove `v` is a single string, not the list
+        return ("Cuisine filter removed" if op == "clear" or not new.cuisines
+                else f"Cuisine: {', '.join(new.cuisines)}")
     if f == "address":
         return f"Delivery address: {v}" + suffix
     if f == "payment":

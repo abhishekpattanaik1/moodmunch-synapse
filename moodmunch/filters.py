@@ -103,35 +103,48 @@ def eligible_dishes(
 
 
 # ---- ranking ---------------------------------------------------------------------
+# The ranker is linear: score = RANK_WEIGHTS · dish_features(...). The default weights are
+# hand-set priors; keeping features and weights separate lets a learner (learning-to-rank
+# or a contextual bandit trained on the experience log) replace the weights without
+# touching the safety filters above.
+RANK_FEATURES = ("weather_fit", "rain_fit", "weather_misfit", "need_matches", "want_matches",
+                 "favorite", "liked")
+RANK_WEIGHTS: Dict[str, float] = {"weather_fit": 3.0, "rain_fit": 2.0, "weather_misfit": -5.0,
+                                  "need_matches": 2.0, "want_matches": 4.0, "favorite": 1.5, "liked": 1.0}
+
+
+def dish_features(
+    dish: Dish,
+    ctx: UserContext,
+    weather: Optional[Weather],
+    favorites: Iterable[str] = (),
+    ratings: Optional[Dict[str, int]] = None,
+) -> Dict[str, float]:
+    known = weather is not None and weather.known
+    hay = _haystack(dish)
+    return {
+        "weather_fit": float(known and weather.bucket in dish.weather_fit),
+        "rain_fit": float(known and weather.rainy and "rainy" in dish.weather_fit),
+        "weather_misfit": float(known and weather_misfit(dish, weather, ctx.needs)),
+        "need_matches": float(sum(1 for n in ctx.needs
+                                  if n in dish.tags or (n == "cold_served" and "cooling" in dish.tags))),
+        "want_matches": float(sum(1 for w in ctx.wants if _singular(w) in hay)),
+        "favorite": float(dish.id in set(favorites)),
+        "liked": float(bool(ratings) and ratings.get(dish.id, 0) >= 4),
+    }
+
+
 def score_dish(
     dish: Dish,
     ctx: UserContext,
     weather: Optional[Weather],
     favorites: Iterable[str] = (),
     ratings: Optional[Dict[str, int]] = None,
+    weights: Optional[Dict[str, float]] = None,
 ) -> float:
-    s = 0.0
-    if weather is not None and weather.known:
-        if weather.bucket in dish.weather_fit:
-            s += 3
-        if weather.rainy and "rainy" in dish.weather_fit:
-            s += 2
-        if weather_misfit(dish, weather, ctx.needs):
-            s -= 5
-    for need in ctx.needs:
-        if need in dish.tags:
-            s += 2
-        elif need == "cold_served" and "cooling" in dish.tags:
-            s += 2
-    hay = _haystack(dish)
-    for w in ctx.wants:
-        if _singular(w) in hay:
-            s += 4
-    if dish.id in set(favorites):
-        s += 1.5
-    if ratings and ratings.get(dish.id, 0) >= 4:
-        s += 1
-    return s
+    w = weights or RANK_WEIGHTS
+    feats = dish_features(dish, ctx, weather, favorites, ratings)
+    return sum(w.get(k, 0.0) * v for k, v in feats.items())
 
 
 def rank(
