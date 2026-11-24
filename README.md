@@ -38,8 +38,8 @@ pipeline as typed text, so context is preserved), live **active-filter chips**, 
 row of round dish images, rich recommendation cards (price badge, Indian veg/non-veg mark, spice/kcal/protein,
 the agents' reason), a simulated-checkout card, and a "How I decided" agent trace under each reply.
 
-**Menu variety:** 58 dishes across 12 cuisines (Indian, South Indian, Street Food, Chinese, Italian, Thai,
-Japanese, Mexican, Mediterranean, Continental, Dessert, Beverage). Browse them on the **Menu** page, tap a
+**Menu variety:** 70 dishes across 15 cuisines (Indian, South Indian, Street Food, Chinese, Italian, Thai,
+Japanese, Mexican, Mediterranean, Middle Eastern, Korean, Vietnamese, Continental, Dessert, Beverage). Browse them on the **Menu** page, tap a
 cuisine pill on Discover, or just say *"I want Thai"*. Saying *"Indian"* also covers South Indian and street food.
 
 **Food photographs:** the catalog uses local images in `assets/dishes/<dish_id>.jpg`.
@@ -129,7 +129,7 @@ moodmunch/
   agents/              dialogue, preference, recommender, critic, order
   filters.py           deterministic constraint engine + ranking
   weather.py llm.py db.py schemas.py respond.py config.py catalog.py
-data/dishes.json       58 dishes, 12 cuisines, diet/allergen/category metadata
+data/dishes.json       70 dishes, 15 cuisines, diet/allergen/category metadata
 eval/                  scenarios.py (31) · run_eval.py
 tests/test_core.py     40 offline tests
 assets/dishes/         local photographs and source/license credits

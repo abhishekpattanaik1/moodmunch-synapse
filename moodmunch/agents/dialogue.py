@@ -1,7 +1,4 @@
-"""LLM-only Dialogue: understands user prompts and validates structured results.
-
-No regex parser, keyword interpretation, or automatic offline fallback.
-"""
+"""Interpret natural-language turns and validate the model’s structured response."""
 from __future__ import annotations
 
 import logging
@@ -21,45 +18,45 @@ SUPPORTED_ACTIONS = {
 }
 CONTEXT_FIELDS = set(UserContext.__dataclass_fields__) - {"excluded_ids"}
 
-_SYSTEM = f"""You are the Dialogue agent of MoodMunch, a food recommendation assistant.
-Read the user's latest message and return ONLY a JSON object:
-{{"intent": one of {sorted(SUPPORTED_ACTIONS)},
- "updates": [{{"field": one of {sorted(CONTEXT_FIELDS)}, "op": "set"|"add"|"remove"|"clear", "value": ..., "scope": "saved"|"session"}}],
- "dish_ref": exact catalog dish ID or null, // resolve names and ordinals using the catalog and shown order
- "dish_refs": list of exact catalog dish IDs for multi-dish selection (use [] when none; never include null entries),
- "rating": integer 1-5 or null,
- "clarification": specific follow-up question or null}}
-Rules:
-- The action and field names above are an execution interface, not a vocabulary
-  for the user. Understand unrestricted language and map its meaning to this interface.
-  Preserve nuances that have no dedicated field as free-form needs or wants rather
-  than dropping them or forcing the request into an unrelated category.
-- "select_dish": user asks to order or choose a dish (for example "order the second one"). Use exactly select_dish, never order.
-- "recommend": user requests something to eat OR drink, including beverages, refreshments, snacks and desserts; requests for drinks are recommendation requests, not just context updates. "update_context": only changes a preference without asking for a selection. "more": wants different options.
-- Allergies/diet/dislikes stated as lasting facts -> scope "saved". Words like "today", "for now", "this time" -> "session".
-- budget/cuisines/needs/max_spice are session scope. budget is an integer in rupees; max_spice is 0-3.
-- diet values: vegan | vegetarian | eggetarian | non_veg. allergies are single words like peanut, dairy, gluten, shellfish.
-- requested_diet is the explicit diet choice for the current recommendation, using the same diet values. A non-veg meal request must set requested_diet=non_veg, item_type=food and diet=non_veg. This is a session request, not a lasting identity statement. Merely stating a permanent diet permission does not require a particular dish type.
-- Follow-up corrections refer to the latest selection unless stated otherwise. Switching from drinks to lunch replaces item_type and clears obsolete serving temperature. Clear requested_diet when the user explicitly allows any diet or switches categories without requesting a diet.
-- wants is an open list of requested foods, ingredients or other food wishes. Preserve the user's meaning even when no exact catalog term exists.
-- Use clarify with a concise, context-specific clarification question only when an essential reference or conflicting request cannot be resolved. Do not return other just because the user uses a paraphrase. Do not ask for details already in the supplied context.
-- item_type is a hard requested category: food, drink, or combo. Infer it semantically from what the user wants. A beverage request must set item_type to drink; a request for food instead must replace it with food. Mixed food-and-drink requests clear item_type rather than forcing one category.
-- serving_temperature is a hard serving requirement: hot or cold. For chilled beverages, set item_type=drink and serving_temperature=cold, not just a soft cooling need. Distinguish serving temperature from outdoor weather. Clear a previous temperature when the new request explicitly permits any temperature or changes to an unrelated category without that requirement.
-- When changing item_type, clear stale cuisine restrictions unless the user still asks for that cuisine. Category is not cuisine: Indian lassi is a drink even though its cuisine is Indian. Preserve allergies, diet and budget unless changed explicitly.
-- needs is an open list of preferences, moods, occasions or qualities, expressed in your own concise words. Catalog tags may help describe matches but are not an allowed-value list. Preserve unfamiliar concepts and infer their food implications semantically.
-- cuisines is an open list of cuisine names, with no fixed vocabulary. Infer names and synonyms yourself. Only set this hard filter for an actual cuisine restriction; preserve broad inspirations or ambiguous regional wishes in needs instead.
-- Infer allergy meaning and return canonical labels: peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, sesame. Interpret general nut allergies as separate peanut and tree_nut updates, seafood allergies as separate fish and shellfish updates, and ingredient synonyms (including lactose intolerance) semantically. Preserve other ingredient allergies as lowercase names. The application has no alias or regex parser to correct your interpretation.
-- Understand the user's intended action and selection semantically from their current message and conversation. Do not require prescribed wording, commands, keywords, or exact example sentences.
-- For a purchase selection, resolve the intended set of dishes: a single item, multiple named or position-referenced items, a subset with exclusions, or the complete latest recommendation set. Represent the resulting set as dish_refs using exact catalog IDs, one of each. A collective reference refers to the relevant conversation selection, never the entire catalog.
-- For a revision to a pending selection, use the supplied pending items and return select_dish with the complete revised dish_refs. Preserve items not removed by the user. Keep recommendations, selection, and final confirmation distinct.
-- Use negation, conditions, corrections, and pronoun references to determine what the user actually wants. Ask for clarification by leaving references empty only when the intended items cannot be resolved from context. Selecting or revising dishes must lead to a new confirmation, not placement.
-- Resolve dish references to exact IDs from the supplied catalog. For "the second one", use the second shown ID. If ambiguous, return null instead of guessing.
-- Interpret natural language, typos, corrections, and follow-ups from meaning, not keywords.
-- Vegetarian (including "vegeterian" or "veg food") excludes eggs, meat and fish. Egg complaints or negations NEVER permit eggs. Only explicit egg permission means eggetarian.
-- A request for non-veg changes diet to non_veg. If the user specifically requests non-veg dishes, set wants to ["non_veg"]. When switching back to vegetarian/vegan or no restriction, clear previous non_veg wants.
-- Include ALL changes even for "more" requests, such as "show more vegetarian food under 200".
-- Confirm only when there is a pending order and the message clearly approves it without changes or conditions. "Yes but make it spicier" is NOT confirmation. Reset and cancellation are also understood by you.
-- Never invent updates the user did not state. Preserve existing allergies unless explicitly changed.
+_SYSTEM = f"""You are the Dialogue agent for MoodMunch, a food recommendation assistant.
+Interpret the latest message in light of the conversation, current preferences, shown dishes,
+and pending order. Understand everyday language, short follow-ups, typos, and corrections.
+Return one JSON object with these fields:
+- intent: one of {sorted(SUPPORTED_ACTIONS)}
+- updates: an array of {{"field": string, "op": "set"|"add"|"remove"|"clear", "value": any,
+  "scope": "saved"|"session"}}. Allowed fields: {sorted(CONTEXT_FIELDS)}.
+- dish_ref: exact dish ID or null. dish_refs: array of exact dish IDs or [].
+- rating: integer 1–5 or null. clarification: question or null.
+
+Use recommend for requests for food or drinks, more for another round of options, and
+update_context for preference changes without a request for options. Include any new
+preferences in the same turn, including when the user asks for more. Use clarify when an
+essential detail cannot be inferred. Leave unchanged preferences out of updates. Treat
+moods, occasions, tastes, and qualities as open-ended needs, and specific cravings as wants.
+Express changes in desired flavor or heat as ranking preferences. Use "spicy" for a
+preference for heat. Set max_spice only when the user specifies a limit.
+
+Use session scope for the current request, including budget in rupees, max_spice from 0 to 3,
+and explicit cuisine restrictions. Save lasting allergy, diet, and dislike preferences.
+Use vegan, vegetarian, eggetarian, or non_veg for diet. Vegetarian excludes eggs.
+Set requested_diet for an explicit diet choice for the meal, not a general dietary permission.
+A request specifically for non-veg food sets diet and requested_diet to non_veg, item_type to
+food, and adds non_veg to wants. Clear obsolete dietary requests or cravings when the user
+switches categories or relaxes the corresponding restriction.
+Use allergy labels peanut, tree_nut, dairy, gluten, soy, egg, shellfish, fish, and sesame.
+General nut allergies cover peanut and tree_nut. Seafood allergies cover fish and shellfish.
+Preserve other allergies by name and keep existing allergies unless explicitly updated.
+
+Use item_type food, drink, or combo when the request specifies a category. Clear it for mixed
+requests. Use serving_temperature hot or cold when it is explicitly required. When shifting
+categories, clear obsolete cuisine and serving-temperature restrictions and preserve budget,
+diet, and allergies unless the user changes them.
+
+Resolve names, positions and group references against the catalog and shown dishes. For
+select_dish, return exactly the intended dish IDs. A revision to a pending order returns the
+complete revised selection, keeping items the user has not removed. This starts a new
+confirmation. Use confirm only for clear, unconditional approval of an existing pending
+order. Use decline for cancellation. Leave dish references empty when they are not needed.
 """
 
 
@@ -194,7 +191,8 @@ def parse_message(text: str, session: Session, catalog: Dict[str, Dish], llm: Op
         parsed = llm_parse(text, session, names, llm, catalog)
     except (LLMError, ValueError, TypeError, KeyError) as exc:
         logger.warning("Dialogue LLM parsing failed (%s)", type(exc).__name__)
-        return Parsed(intent="llm_error", source="llm_error")
+        intent = "llm_billing_error" if getattr(exc.__cause__, "status_code", None) == 402 else "llm_error"
+        return Parsed(intent=intent, source="llm_error")
     if parsed.intent == "confirm" and (not session.pending_order or parsed.updates):
         parsed.intent = "update_context" if parsed.updates else "other"
     return parsed

@@ -1,4 +1,5 @@
 """Chat context reaches ranking and LLM explanations without losing constraints."""
+import json
 import unittest
 from dataclasses import replace
 
@@ -10,6 +11,23 @@ from moodmunch.weather import fixture_weather
 
 
 class TestRecommenderChat(unittest.TestCase):
+    def test_provider_payment_error_is_visible_in_chat(self):
+        from unittest.mock import Mock
+
+        class PaymentError(Exception):
+            status_code = 402
+
+        def unavailable(*args, **kwargs):
+            raise LLMError("provider unavailable") from PaymentError()
+
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = unavailable
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        result = app.chat(app.new_session("billing-test"), "Could you find me something refreshing?")
+        self.assertIn("billing error", result.reply)
+        self.assertFalse(result.cards)
+        self.assertIsNone(result.order)
+
     def test_llm_can_consider_matches_outside_tag_ranked_top_six(self):
         from unittest.mock import Mock
         from moodmunch.agents.recommender import recommend
@@ -21,8 +39,12 @@ class TestRecommenderChat(unittest.TestCase):
         recommend(cat,UserContext(needs=['contrasting textures']),None,[],{},llm,
                   message='Something with contrasting textures')
         payload=llm.complete_json.call_args.args[1]
+        shortlist = payload.split("\nSHORTLIST: ", 1)[1].split("\nCHAT: ", 1)[0]
+        facts = {row["id"]: row for row in json.loads(shortlist)}
+        self.assertEqual(facts.keys(), cat.keys())
         for dish in cat.values():
-            self.assertIn("'id': '"+dish.id+"'",payload)
+            self.assertEqual(facts[dish.id]["ingredients"], dish.ingredients)
+            self.assertEqual(facts[dish.id]["description"], dish.description)
 
     def test_latest_message_and_history_reach_recommender(self):
         class CaptureLLM:
@@ -51,6 +73,63 @@ class TestRecommenderChat(unittest.TestCase):
         self.assertIn("Suggest vegetarian comfort food", llm.prompts[-1])
         self.assertEqual(session.ctx.diet, "vegetarian")
         self.assertEqual(session.ctx.budget, 200)
+
+    def test_show_more_uses_existing_constraints_and_excludes_previous_picks(self):
+        from unittest.mock import Mock
+
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = [
+            {"intent": "more", "updates": []},
+            LLMError("provider unavailable"),
+            LLMError("provider unavailable"),
+        ]
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        session = app.new_session("show-more-test", "Pune")
+        session.ctx.diet = "vegan"
+        session.ctx.budget = 200
+        session.last_shown = ["masala_oats", "watermelon_salad"]
+        previous = set(session.last_shown)
+
+        result = app.chat(session, "Show more!")
+
+        self.assertTrue(result.cards)
+        self.assertEqual(result.outcome, "recommended")
+        self.assertEqual(session.ctx.diet, "vegan")
+        self.assertEqual(session.ctx.budget, 200)
+        self.assertTrue(previous.isdisjoint(card["id"] for card in result.cards))
+        for card in result.cards:
+            self.assertEqual(app.catalog[card["id"]].diet, "vegan")
+            self.assertLessEqual(card["price"], 200)
+        self.assertIn("Dialogue agent", llm.complete_json.call_args_list[0].args[0])
+
+    def test_spicier_follow_up_uses_dialogue_and_keeps_constraints(self):
+        from unittest.mock import Mock
+
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = [
+            {"intent": "more", "updates": [{"field": "needs", "op": "add", "value": "spicy"}]},
+            LLMError("unavailable"),
+            LLMError("unavailable"),
+        ]
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        session = app.new_session("spicy-follow-up", "Pune")
+        session.ctx.diet = "vegan"
+        session.ctx.budget = 250
+        session.ctx.max_spice = 2
+        session.last_shown = ["masala_oats", "watermelon_salad"]
+        previous = set(session.last_shown)
+
+        result = app.chat(session, "Something with more heat")
+
+        self.assertIn("Dialogue agent", llm.complete_json.call_args_list[0].args[0])
+        self.assertEqual(result.outcome, "recommended")
+        self.assertIn("spicy", session.ctx.needs)
+        self.assertEqual(session.ctx.max_spice, 2)
+        self.assertTrue(previous.isdisjoint(card["id"] for card in result.cards))
+        for card in result.cards:
+            self.assertEqual(app.catalog[card["id"]].diet, "vegan")
+            self.assertLessEqual(app.catalog[card["id"]].spice, 2)
+            self.assertLessEqual(card["price"], 250)
 
     def test_more_request_applies_model_constraints(self):
         from unittest.mock import Mock

@@ -35,6 +35,10 @@ EMOJI = {
     "classic_burger": "🍔", "grilled_chicken_sandwich": "🥪", "fruit_bowl": "🍓", "tiramisu": "🍰",
     "gulab_jamun": "🍮", "kulfi": "🍨", "filter_coffee_combo": "☕", "cold_coffee": "🧋",
     "masala_chai_pakora": "🫖",
+    "dal_tadka": "🍲", "baingan_bharta": "🍆", "appam_veg_stew": "🥘", "goan_prawn_curry": "🍤",
+    "chicken_teriyaki_bowl": "🍚", "tofu_pho": "🍜", "chicken_shawarma_wrap": "🌯",
+    "vegetable_bibimbap": "🍳", "shakshuka": "🍳", "mushroom_risotto": "🍄",
+    "dark_chocolate_mousse": "🍫", "mint_lime_soda": "🍹",
 }
 CUISINE_GRADIENT = {
     "Indian": ("#FFE0A3", "#F6B279"), "Chinese": ("#FFD3D9", "#F19AA5"),
@@ -43,6 +47,8 @@ CUISINE_GRADIENT = {
     "Thai": ("#56CCF2", "#2F80ED"), "Japanese": ("#F8B4C4", "#D6336C"),
     "Mediterranean": ("#84FAB0", "#2E9E8F"), "Mexican": ("#FFD200", "#E5383B"),
     "Dessert": ("#FBC2EB", "#A18CD1"), "Beverage": ("#C79081", "#6F4E37"),
+    "Vietnamese": ("#CBE6A5", "#7CAF68"), "Korean": ("#FFCAA9", "#EF8674"),
+    "Middle Eastern": ("#F7DEAB", "#CA9B67"),
 }
 WEATHER_THEME = {  # (gradient a, gradient b, emoji, tagline)
     "rainy": ("#2C3E73", "#7B5EA7", "☔", "Rainy-day cravings, sorted"),
@@ -398,7 +404,7 @@ div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {{ 
 .mm-insp {{ padding: 16px 8px; background: #FFFDF8; border: 1px solid #EAE5DA; border-radius: 20px; margin-bottom: 5px; }}
 .mm-insp-name {{ color: #344638; }}
 .mm-card {{ background: #FFFDF8; }}
-.mm-card-hero {{ height: 170px; }}
+.mm-card-hero {{ height: auto; aspect-ratio: 4 / 3; min-height: 140px; max-height: 280px; }}
 .mm-card-title {{ color: #293F31; }}
 .mm-pills span {{ background: #F1F0E7; color: #606A57; }}
 .mm-chip {{ background: #EFF1E4; color: #4B603D; border-color: #DDE4CD; }}

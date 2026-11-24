@@ -30,7 +30,7 @@ class TestDrinkRequests(unittest.TestCase):
         ctx=UserContext(item_type='drink',serving_temperature='cold',diet='non_veg',
                         allergies=['egg'],dislikes=['fish','chicken'],budget=300,max_spice=0)
         cat=load_catalog()
-        self.assertEqual({d.id for d in eligible_dishes(cat,ctx)}, {'mango_lassi','cold_coffee'})
+        self.assertEqual({d.id for d in eligible_dishes(cat,ctx)}, {'mango_lassi','cold_coffee','mint_lime_soda'})
         self.assertEqual(relaxation_hints(cat,ctx,None), [])
 
     def test_budget_hint_requires_a_real_budget_conflict(self):
@@ -64,14 +64,17 @@ class TestDrinkRequests(unittest.TestCase):
         cat=load_catalog();ctx=UserContext(item_type='drink',serving_temperature='cold')
         for city in ('Pune','Shimla','Chennai'):
             pool=eligible_dishes(cat,ctx,fixture_weather(city))
-            self.assertEqual({d.id for d in pool},{'mango_lassi','cold_coffee'})
+            self.assertEqual({d.id for d in pool},{'mango_lassi','cold_coffee','mint_lime_soda'})
             picks=deterministic_candidates(cat,ctx,fixture_weather(city),[],{})
-            self.assertEqual(len(picks),2)  # never pad the list with food
+            self.assertEqual({c['id'] for c in picks},{d.id for d in pool})
             self.assertTrue(all(cat[c['id']].item_type=='drink' for c in picks))
 
     def test_no_matching_drink_does_not_return_food(self):
         ctx=UserContext(item_type='drink',serving_temperature='cold',diet='vegan')
-        self.assertEqual(eligible_dishes(load_catalog(),ctx),[])
+        catalog = load_catalog()
+        self.assertEqual({d.id for d in eligible_dishes(catalog,ctx)}, {'mint_lime_soda'})
+        ctx.budget = 100
+        self.assertEqual(eligible_dishes(catalog,ctx),[])
 
     def test_critic_rejects_food_for_drink_request(self):
         ctx=UserContext(item_type='drink',serving_temperature='cold')
