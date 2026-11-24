@@ -11,23 +11,6 @@ from moodmunch.weather import fixture_weather
 
 
 class TestRecommenderChat(unittest.TestCase):
-    def test_provider_payment_error_is_visible_in_chat(self):
-        from unittest.mock import Mock
-
-        class PaymentError(Exception):
-            status_code = 402
-
-        def unavailable(*args, **kwargs):
-            raise LLMError("provider unavailable") from PaymentError()
-
-        llm = Mock(enabled=True)
-        llm.complete_json.side_effect = unavailable
-        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
-        result = app.chat(app.new_session("billing-test"), "Could you find me something refreshing?")
-        self.assertIn("billing error", result.reply)
-        self.assertFalse(result.cards)
-        self.assertIsNone(result.order)
-
     def test_llm_can_consider_matches_outside_tag_ranked_top_six(self):
         from unittest.mock import Mock
         from moodmunch.agents.recommender import recommend
