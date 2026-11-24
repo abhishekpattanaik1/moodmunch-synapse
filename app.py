@@ -215,6 +215,7 @@ if page == PAGES[0]:
         with chat, st.container(border=True):
             portrait = str(ui.ROOT / "assets" / "agents" / "moody-chef.png")
             st.markdown(ui.agent_header(), unsafe_allow_html=True)
+            loading = st.empty()
             if not msgs:
                 with st.chat_message("assistant", avatar=portrait):
                     st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
@@ -293,7 +294,8 @@ if page == PAGES[0]:
                 prompt, st.session_state.queued = st.session_state.queued, None
                 guided_context = None
             if prompt:
-                send(prompt, guided_context)
+                with loading.container():
+                    send(prompt, guided_context)
                 st.rerun()
 
 # ---------------------------------------------------------------- Menu
