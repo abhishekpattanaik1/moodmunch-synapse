@@ -8,6 +8,7 @@ from moodmunch.config import get_settings  # noqa: E402
 from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
 from moodmunch.filters import KNOWN_ALLERGENS  # noqa: E402
+from moodmunch.respond import card as build_dish_card
 from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.schemas import UserContext
 from moodmunch.login import require_login
@@ -88,7 +89,8 @@ def send(text: str, guided_context: UserContext | None = None) -> None:
         result = app.chat(session, text, guided_context=guided_context)
     st.session_state.messages.append({
         "role": "assistant", "content": result.reply, "compact": result.reply_compact,
-        "cards": result.cards, "trace": result.trace, "turn": session.turn})
+        "cards": result.cards, "outcome": result.outcome, "intent": result.intent,
+        "trace": result.trace, "turn": session.turn})
     if result.order:  # shown after the st.rerun() that follows send()
         st.session_state.celebrate = result.order["order_id"]
     if session.last_weather is not None:  # fresher than our cache
@@ -126,19 +128,31 @@ with st.sidebar:
             st.session_state.page = name
             st.rerun()
 page = st.session_state.page
+msgs = st.session_state.messages
+latest_recommendation = next((
+    msg for msg in reversed(msgs)
+    if msg.get("intent") == "recommend" or (
+        msg.get("cards") and msg.get("outcome", "recommended") == "recommended"
+    )
+), None)
+current_picks = None
+if latest_recommendation and latest_recommendation.get("cards"):
+    if [c["id"] for c in latest_recommendation["cards"]] == session.last_shown:
+        current_picks = latest_recommendation
 
 
 # ---------------------------------------------------------------- Discover
 def render_cards(msg: dict) -> None:
-    cols = st.columns(len(msg["cards"]))
-    for col, c in zip(cols, msg["cards"]):
-        with col, st.container(border=True):
-            st.markdown(ui.dish_card(c, app.catalog[c["id"]].image), unsafe_allow_html=True)
-            b1, b2 = st.columns([3, 1])
-            if b1.button("🛒 Order", key=f"o{msg['turn']}{c['id']}", type="primary", use_container_width=True):
-                queue(f"order {c['name']}")
-            if b2.button("❤️", key=f"f{msg['turn']}{c['id']}", help="Add to favorites", use_container_width=True):
-                queue(f"add {c['name']} to favorites")
+    for start in range(0, len(msg["cards"]), 3):
+        row = msg["cards"][start:start + 3]
+        for col, c in zip(st.columns(len(row)), row):
+            with col, st.container(border=True):
+                st.markdown(ui.dish_card(c, app.catalog[c["id"]].image), unsafe_allow_html=True)
+                b1, b2 = st.columns([3, 1])
+                if b1.button("🛒 Order", key=f"o{msg['turn']}{c['id']}", type="primary", use_container_width=True):
+                    queue(f"order {c['name']}")
+                if b2.button("❤️", key=f"f{msg['turn']}{c['id']}", help="Add to favorites", use_container_width=True):
+                    queue(f"add {c['name']} to favorites")
 
 
 if page == PAGES[0]:
@@ -147,7 +161,6 @@ if page == PAGES[0]:
         st.balloons()
     chat_open = st.session_state.get("chat_open", False)
     browse, chat = st.columns([1.65, 1] if chat_open else [4, 1], gap="large")
-    msgs = st.session_state.messages
     last = max((i for i, m in enumerate(msgs) if m["role"] == "assistant"), default=-1)
     with browse:
         st.markdown(ui.hero(weather, session.ctx.city), unsafe_allow_html=True)
@@ -170,9 +183,11 @@ if page == PAGES[0]:
         if chips:
             st.markdown(chips, unsafe_allow_html=True)
 
-        if last >= 0 and msgs[last].get("cards"):
-            st.markdown(ui.section("Picked for you", "Moody's recommendations, based on your conversation"),
+        if current_picks:
+            st.markdown(ui.section("Picked for you", "Chef Moody’s recommendations and dishes you add from the menu"),
                         unsafe_allow_html=True)
+            render_cards(current_picks)
+        elif last >= 0 and msgs[last].get("cards"):
             render_cards(msgs[last])
 
         # inspiration row: deterministic, weather-aware, respects every active filter
@@ -303,9 +318,13 @@ elif page == PAGES[1]:
     from moodmunch.filters import eligible_dishes
     st.markdown(ui.section("Full menu", f"{len(app.catalog)} dishes · only dishes that fit your saved filters are shown"),
                 unsafe_allow_html=True)
+    if current_picks and st.button(f"View picks ({len(session.last_shown)})", key="menu-view-picks"):
+        st.session_state.nav_to = PAGES[0]
+        st.rerun()
     all_cuisines = sorted({d.cuisine for d in app.catalog.values()})
     pick = st.multiselect("Cuisine", all_cuisines, default=[], placeholder="All cuisines")
     ratings_now = app.db.latest_ratings(session.user_id)
+    favorite_ids = set(app.db.list_favorites(session.user_id)) if current_picks else set()
     menu_ctx = session.ctx.copy()
     menu_ctx.cuisines, menu_ctx.excluded_ids = [], []  # browsing ignores chat-only picks
     safe = [d for d in eligible_dishes(app.catalog, menu_ctx, None, ratings_now)
@@ -322,6 +341,17 @@ elif page == PAGES[1]:
                     "protein": d.protein, "reason": d.description, "favorite": False}
             with col, st.container(border=True):
                 st.markdown(ui.dish_card(card, d.image), unsafe_allow_html=True)
+                if current_picks:
+                    already_added = d.id in session.last_shown
+                    if st.button("In your picks" if already_added else "Add to picks",
+                                 key=f"menu-add-{d.id}", disabled=already_added, use_container_width=True):
+                        current_picks["cards"].append(build_dish_card(d, d.description, d.id in favorite_ids))
+                        session.last_shown.append(d.id)
+                        current_picks["content"] += (
+                            f"\n\n**{len(session.last_shown)}. {d.name}** — ₹{d.price} · Added from the menu."
+                        )
+                        st.toast(f"Added {d.name} to your picks.")
+                        st.rerun()
                 if st.button("🛒 Order", key=f"menu-{d.id}", use_container_width=True):
                     st.session_state.nav_to = PAGES[0]
                     queue(f"order {d.name}")
