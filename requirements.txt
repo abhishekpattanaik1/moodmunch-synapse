@@ -1,5 +1,7 @@
 streamlit>=1.38
 langgraph>=0.2
+langsmith>=0.3
+pydantic>=2.7
 openai>=1.40
 requests>=2.31
 python-dotenv>=1.0

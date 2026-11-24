@@ -9,6 +9,8 @@ from __future__ import annotations
 import time
 from dataclasses import asdict, dataclass, field, is_dataclass
 from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing_extensions import TypedDict
 
 # Least -> most permissive. A dish is allowed when its rank <= the user's rank.
 DIET_RANK = {"vegan": 0, "vegetarian": 1, "eggetarian": 2, "non_veg": 3}
@@ -181,21 +183,56 @@ class Session:
     turn: int = 0
 
 
-@dataclass
-class TurnResult:
+class DishCard(TypedDict):
+    id: str
+    name: str
+    price: int
+    cuisine: str
+    diet: str
+    spice: int
+    calories: int
+    protein: int
+    fat: int
+    description: str
+    ingredients: List[str]
+    reason: str
+    favorite: bool
+
+
+class TraceEvent(TypedDict):
+    agent: str
+    summary: str
+    data: Dict[str, Any]
+
+
+class OrderReceipt(TypedDict):
+    order_id: str
+    dish_id: str
+    dish_name: str
+    price: int
+    address: Optional[str]
+    payment: str
+    status: str
+
+
+class TurnResult(BaseModel):
+    model_config = ConfigDict(strict=True)
+
     reply: str
     reply_compact: str = ""  # reply without the dish list (the UI shows cards instead)
-    cards: List[Dict[str, Any]] = field(default_factory=list)
+    cards: List[DishCard] = Field(default_factory=list)
     outcome: str = ""
     intent: str = ""
-    trace: List[Dict[str, Any]] = field(default_factory=list)
+    trace: List[TraceEvent] = Field(default_factory=list)
     weather: Optional[Weather] = None
-    order: Optional[Dict[str, Any]] = None
-    latency_ms: int = 0
+    order: Optional[OrderReceipt] = None
+    latency_ms: int = Field(default=0, ge=0)
 
 
 def to_jsonable(obj: Any) -> Any:
     """Recursively convert dataclasses (and containers of them) to plain JSON types."""
+    if isinstance(obj, BaseModel):
+        return obj.model_dump(mode="json")
     if is_dataclass(obj) and not isinstance(obj, type):
         return {k: to_jsonable(v) for k, v in asdict(obj).items()}
     if isinstance(obj, dict):

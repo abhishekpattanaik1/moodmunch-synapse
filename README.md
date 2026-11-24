@@ -60,6 +60,20 @@ Existing shared demo data is retained in SQLite and is not assigned to new accou
 On Community Cloud, local SQLite data can be lost when the app is redeployed or
 its filesystem is reset; use persistent storage for durable accounts.
 
+### Response validation and monitoring
+
+`MoodMunch.chat()` returns a Pydantic `TurnResult` with validated reply text,
+dish cards, weather, order receipt and trace events. Use `result.model_dump(mode="json")`
+when a caller needs a JSON-compatible dictionary.
+
+To enable LangSmith, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in
+the environment or Streamlit secrets. Set `LANGSMITH_PROJECT` to choose a
+project. It defaults to `MoodMunch`. Restart the app after changing these settings.
+
+Each LangSmith run records the turn's latency, intent, outcome, recommendation
+count and agent sequence. Chat text, preferences, reply text and order details
+stay out of LangSmith. Local SQLite traces remain available.
+
 ## 2. Architecture
 
 ```
