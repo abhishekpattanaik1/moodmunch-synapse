@@ -11,6 +11,7 @@ class TestChatRecommendations(unittest.TestCase):
     def test_guided_and_free_text_recommendations_are_visible(self):
         from streamlit.testing.v1 import AppTest
         from unittest.mock import Mock
+        from moodmunch.llm import LLMError
         llm = Mock(enabled=True)
         def response(system, user, **kwargs):
             if "independent Critic" in system:
@@ -33,9 +34,17 @@ class TestChatRecommendations(unittest.TestCase):
             app.text_input(key='signup_confirm').set_value('a long secret password')
             next(b for b in app.button if b.label == 'Create account').click().run()
             app.button(key="moody_launcher").click().run()
-            app.selectbox(key="meal_city").select("Pune")
+            app.selectbox(key="meal_city").select("Hyderabad")
+            app.selectbox(key="meal_mood").select("Cool me down")
+            llm.complete_json.side_effect = LLMError("provider unavailable")
             next(b for b in app.button if b.label == "Find my meal").click().run()
             self._assert_visible_recommendations(app)
+            ctx = app.session_state.session.ctx
+            self.assertEqual((ctx.city, ctx.diet, ctx.cuisines, ctx.budget, ctx.needs),
+                             ("Hyderabad", None, [], 300, ["cold_served"]))
+            self.assertTrue(all(card["price"] <= 300 for card in app.session_state.messages[-1]["cards"]))
+            self.assertFalse(any("Dialogue agent" in call.args[0] for call in llm.complete_json.call_args_list))
+            llm.complete_json.side_effect = response
             next(b for b in app.button if b.label == 'Log out').click().run()
             self.assertFalse(app.exception)
             self.assertFalse(any(b.key == 'moody_launcher' for b in app.button))

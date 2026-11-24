@@ -9,6 +9,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
 from moodmunch.filters import KNOWN_ALLERGENS  # noqa: E402
 from moodmunch.service import MoodMunch  # noqa: E402
+from moodmunch.schemas import UserContext
 from moodmunch.login import require_login
 
 st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜", layout="wide",
@@ -81,10 +82,10 @@ def queue(text: str) -> None:
     st.rerun()
 
 
-def send(text: str) -> None:
+def send(text: str, guided_context: UserContext | None = None) -> None:
     st.session_state.messages.append({"role": "user", "content": text})
     with st.spinner("Finding your perfect meal…"):
-        result = app.chat(session, text)
+        result = app.chat(session, text, guided_context=guided_context)
     st.session_state.messages.append({
         "role": "assistant", "content": result.reply, "compact": result.reply_compact,
         "cards": result.cards, "trace": result.trace, "turn": session.turn})
@@ -219,6 +220,7 @@ if page == PAGES[0]:
                     st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
                                 "Choose your city, mood, food, and budget below — I'll check the weather and find your next meal.")
             guided_prompt = None
+            guided_context = None
             # Guided picker is a starting point only; once chatting, the message box takes over.
             if not msgs:
                 st.caption("Choose below, or just type a message. I'll check your city's weather automatically.")
@@ -257,7 +259,7 @@ if page == PAGES[0]:
                         ctx.serving_temperature = None
                         ctx.cuisines = [] if cuisine == "Any cuisine" else [cuisine]
                         ctx.needs = [MOOD_OPTIONS[mood][0]]
-                        session.ctx = ctx
+                        guided_context = ctx
                         guided_prompt = (f"Suggest {MOOD_OPTIONS[mood][1]} in {chosen_city}. "
                                          f"Food preference: {food}. Cuisine: {cuisine}. Budget under ₹{int(budget)}.")
             with st.container(height=340, border=False):
@@ -289,8 +291,9 @@ if page == PAGES[0]:
             prompt = guided_prompt or (message.strip() if submitted else None)
             if st.session_state.queued:
                 prompt, st.session_state.queued = st.session_state.queued, None
+                guided_context = None
             if prompt:
-                send(prompt)
+                send(prompt, guided_context)
                 st.rerun()
 
 # ---------------------------------------------------------------- Menu

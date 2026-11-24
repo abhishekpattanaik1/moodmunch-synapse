@@ -1901,5 +1901,417 @@
   ],
   "description": "Ginger-cardamom chai with crispy onion pakoras.",
   "item_type": "combo"
+ },
+ {
+  "id": "dal_tadka",
+  "name": "Dal Tadka",
+  "cuisine": "Indian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 1,
+  "price": 165,
+  "tags": [
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 290,
+  "protein": 15,
+  "fat": 9,
+  "ingredients": [
+   "toor dal",
+   "moong dal",
+   "ghee",
+   "cumin",
+   "garlic",
+   "tomato",
+   "dried red chili"
+  ],
+  "description": "Creamy yellow lentils finished with a sizzling ghee, garlic and cumin tempering."
+ },
+ {
+  "id": "baingan_bharta",
+  "name": "Baingan Bharta with Roti",
+  "cuisine": "Indian",
+  "diet": "vegan",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 210,
+  "tags": [
+   "comfort",
+   "hot_served",
+   "filling"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 375,
+  "protein": 10,
+  "fat": 13,
+  "ingredients": [
+   "eggplant",
+   "tomato",
+   "onion",
+   "green chili",
+   "coriander",
+   "whole wheat roti"
+  ],
+  "description": "Fire-roasted eggplant mashed with tomatoes and onions, served with soft whole-wheat roti."
+ },
+ {
+  "id": "appam_veg_stew",
+  "name": "Appam with Kerala Vegetable Stew",
+  "cuisine": "South Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 1,
+  "price": 220,
+  "tags": [
+   "comfort",
+   "light",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 340,
+  "protein": 8,
+  "fat": 13,
+  "ingredients": [
+   "rice appam",
+   "coconut milk",
+   "potato",
+   "carrot",
+   "green beans",
+   "ginger",
+   "curry leaves"
+  ],
+  "description": "Lacy fermented rice pancakes soak up a mild coconut and ginger vegetable stew."
+ },
+ {
+  "id": "goan_prawn_curry",
+  "name": "Goan Prawn Curry with Rice",
+  "cuisine": "Indian",
+  "diet": "non_veg",
+  "allergens": [
+   "shellfish"
+  ],
+  "spice": 2,
+  "price": 355,
+  "tags": [
+   "filling",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 545,
+  "protein": 28,
+  "fat": 19,
+  "ingredients": [
+   "prawns",
+   "coconut milk",
+   "tamarind",
+   "red chili",
+   "turmeric",
+   "steamed rice"
+  ],
+  "description": "Juicy prawns in a tangy tamarind and coconut curry with steamed rice."
+ },
+ {
+  "id": "chicken_teriyaki_bowl",
+  "name": "Chicken Teriyaki Rice Bowl",
+  "cuisine": "Japanese",
+  "diet": "non_veg",
+  "allergens": [
+   "soy",
+   "gluten",
+   "sesame"
+  ],
+  "spice": 0,
+  "price": 320,
+  "tags": [
+   "filling",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 585,
+  "protein": 35,
+  "fat": 17,
+  "ingredients": [
+   "chicken thigh",
+   "rice",
+   "soy sauce with wheat",
+   "mirin",
+   "ginger",
+   "sesame",
+   "scallions",
+   "pickled ginger"
+  ],
+  "description": "Sliced glazed chicken over rice with a sweet-savory teriyaki sauce, sesame and pickled ginger."
+ },
+ {
+  "id": "tofu_pho",
+  "name": "Tofu Phở",
+  "cuisine": "Vietnamese",
+  "diet": "vegan",
+  "allergens": [
+   "soy"
+  ],
+  "spice": 1,
+  "price": 285,
+  "tags": [
+   "soup",
+   "light",
+   "comfort",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 365,
+  "protein": 16,
+  "fat": 10,
+  "ingredients": [
+   "rice noodles",
+   "tofu",
+   "mushroom and vegetable broth",
+   "star anise",
+   "bean sprouts",
+   "basil",
+   "mint",
+   "lime",
+   "chili"
+  ],
+  "description": "Rice noodle soup with seared tofu, clear star-anise broth, crisp sprouts and fresh herbs."
+ },
+ {
+  "id": "chicken_shawarma_wrap",
+  "name": "Chicken Shawarma Wrap",
+  "cuisine": "Middle Eastern",
+  "diet": "non_veg",
+  "allergens": [
+   "gluten"
+  ],
+  "spice": 1,
+  "price": 255,
+  "tags": [
+   "quick",
+   "filling",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild",
+   "rainy"
+  ],
+  "calories": 475,
+  "protein": 30,
+  "fat": 17,
+  "ingredients": [
+   "chicken thigh",
+   "wheat flatbread",
+   "garlic and oil sauce",
+   "lettuce",
+   "tomato",
+   "onion",
+   "pickles",
+   "cumin"
+  ],
+  "description": "Warm flatbread rolled around spiced chicken, crunchy pickles and a sharp garlic sauce."
+ },
+ {
+  "id": "vegetable_bibimbap",
+  "name": "Vegetable Bibimbap",
+  "cuisine": "Korean",
+  "diet": "eggetarian",
+  "allergens": [
+   "egg",
+   "sesame",
+   "soy",
+   "gluten"
+  ],
+  "spice": 2,
+  "price": 310,
+  "tags": [
+   "filling",
+   "spicy",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 510,
+  "protein": 17,
+  "fat": 16,
+  "ingredients": [
+   "rice",
+   "fried egg",
+   "spinach",
+   "carrot",
+   "bean sprouts",
+   "mushrooms",
+   "cucumber",
+   "vegan kimchi",
+   "wheat-containing gochujang",
+   "sesame oil",
+   "soy sauce"
+  ],
+  "description": "A warm Korean rice bowl with colorful vegetables, a fried egg and fermented chili paste."
+ },
+ {
+  "id": "shakshuka",
+  "name": "Tomato and Pepper Shakshuka",
+  "cuisine": "Middle Eastern",
+  "diet": "eggetarian",
+  "allergens": [
+   "egg"
+  ],
+  "spice": 1,
+  "price": 240,
+  "tags": [
+   "comfort",
+   "protein",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 310,
+  "protein": 17,
+  "fat": 17,
+  "ingredients": [
+   "eggs",
+   "tomato",
+   "red bell pepper",
+   "onion",
+   "garlic",
+   "cumin",
+   "paprika",
+   "parsley"
+  ],
+  "description": "Two eggs gently poached in a smoky tomato and red pepper sauce, served in a skillet."
+ },
+ {
+  "id": "mushroom_risotto",
+  "name": "Mushroom Risotto",
+  "cuisine": "Italian",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 330,
+  "tags": [
+   "comfort",
+   "filling",
+   "hot_served"
+  ],
+  "weather_fit": [
+   "rainy",
+   "cold",
+   "mild"
+  ],
+  "calories": 490,
+  "protein": 13,
+  "fat": 19,
+  "ingredients": [
+   "arborio rice",
+   "cremini mushrooms",
+   "vegetable stock",
+   "butter",
+   "vegetarian hard cheese",
+   "shallot",
+   "thyme"
+  ],
+  "description": "Creamy arborio rice with sautéed mushrooms, thyme and a finish of vegetarian hard cheese."
+ },
+ {
+  "id": "dark_chocolate_mousse",
+  "name": "Dark Chocolate Mousse",
+  "cuisine": "Dessert",
+  "diet": "vegetarian",
+  "allergens": [
+   "dairy"
+  ],
+  "spice": 0,
+  "price": 185,
+  "tags": [
+   "sweet",
+   "dessert",
+   "cold_served"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 335,
+  "protein": 4,
+  "fat": 25,
+  "ingredients": [
+   "dark chocolate",
+   "heavy cream",
+   "sugar",
+   "vanilla"
+  ],
+  "description": "Chilled eggless mousse with a silky whipped texture and bittersweet chocolate shavings."
+ },
+ {
+  "id": "mint_lime_soda",
+  "name": "Mint Lime Soda",
+  "cuisine": "Indian",
+  "diet": "vegan",
+  "allergens": [],
+  "spice": 0,
+  "price": 105,
+  "tags": [
+   "cold_served",
+   "light",
+   "quick",
+   "sweet"
+  ],
+  "weather_fit": [
+   "hot",
+   "mild"
+  ],
+  "calories": 90,
+  "protein": 0,
+  "fat": 0,
+  "ingredients": [
+   "sparkling water",
+   "lime juice",
+   "mint",
+   "sugar",
+   "ice"
+  ],
+  "description": "An iced, fizzy cooler with fresh lime acidity and muddled mint.",
+  "item_type": "drink"
  }
 ]

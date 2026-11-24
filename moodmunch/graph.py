@@ -25,7 +25,7 @@ from .db import Database
 from .llm import LLMClient
 from .filters import eligible_dishes
 from .respond import compose
-from .schemas import RECOMMENDATION_FIELDS, Dish, Weather, to_jsonable
+from .schemas import RECOMMENDATION_FIELDS, Dish, Parsed, UserContext, Weather, to_jsonable
 
 ORDER_INTENTS = {"select_dish", "confirm", "decline", "favorite", "feedback", "show_favorites", "show_history"}
 END = "__end__"
@@ -33,6 +33,7 @@ END = "__end__"
 
 class GraphState(TypedDict, total=False):
     message: str
+    guided_context: UserContext
     session: Any
     parsed: Any
     intent: str
@@ -71,7 +72,10 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
     cat, db, llm, cfg = deps.catalog, deps.db, deps.llm, deps.settings
 
     def dialogue(state: GraphState) -> Dict[str, Any]:
-        parsed = parse_message(state["message"], state["session"], cat, llm)
+        if state.get("guided_context") is not None:
+            parsed = Parsed(intent="recommend", source="guided form")
+        else:
+            parsed = parse_message(state["message"], state["session"], cat, llm)
         return {"parsed": parsed, "intent": parsed.intent,
                 "trace": _ev(state, "Dialogue", f"intent={parsed.intent} (via {parsed.source})",
                              updates=parsed.updates, rating=parsed.rating)}
@@ -85,7 +89,7 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
             fresh.city = fresh.city or session.ctx.city
             session.ctx, session.last_shown, session.pending_order = fresh, [], None
         else:
-            ctx = session.ctx.copy()
+            ctx = (state.get("guided_context") or session.ctx).copy()
             if intent == "more":
                 ctx.excluded_ids = list(dict.fromkeys(ctx.excluded_ids + session.last_shown))
             new_ctx, notes, saved = apply_updates(ctx, parsed.updates)
@@ -136,6 +140,19 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
                                       state.get("ratings"), llm=llm, semantic=semantic)
         if any(issue["code"] == "critic_error" for issue in verdict.issues):
             verdict.action = "fallback"
+            parsed = state.get("parsed")
+            if state.get("guided_context") is not None or (
+                parsed is not None and parsed.intent == "more"
+            ):
+                cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
+                                                 state.get("favorites", []), state.get("ratings", {}))
+                cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
+                checked = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
+                                              state.get("ratings"), semantic=False)
+                if checked.ok:
+                    checked.action = "fallback"
+                    return {"verdict": checked, "candidates": cands,
+                            "trace": _ev(state, "Critic", "verified catalog fallback", pool=checked.pool_size)}
             return {"verdict": verdict, "candidates": [], "outcome": "critic_unavailable",
                     "trace": _ev(state, "Critic", "LLM review unavailable", issues=verdict.issues)}
         revisions = state.get("revisions", 0)

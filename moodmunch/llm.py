@@ -83,6 +83,9 @@ class LLMClient:
             msgs.insert(0, {"role": "system", "content": system})
         if user:
             msgs.append({"role": "user", "content": user})
+        if self.s.llm_provider == "openrouter" and self.s.llm_model == "openrouter/free":
+            # The router can choose reasoning models that need tokens before emitting JSON.
+            max_tokens = max(max_tokens, 4096)
         kwargs = dict(model=self.s.llm_model, messages=msgs, temperature=temperature,
                       max_tokens=max_tokens)
         client = self._get_client()
@@ -93,7 +96,10 @@ class LLMClient:
                     resp = client.chat.completions.create(
                         **kwargs, response_format={"type": "json_object"}
                     )
-                except Exception:  # some local models reject response_format
+                except Exception as exc:
+                    if getattr(exc, "status_code", None) != 400:
+                        raise
+                    # Some providers reject the response_format option.
                     resp = client.chat.completions.create(**kwargs)
             else:
                 resp = client.chat.completions.create(**kwargs)

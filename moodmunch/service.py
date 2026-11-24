@@ -11,7 +11,7 @@ from .config import Settings, get_settings
 from .db import Database
 from .graph import Deps, build_graph
 from .llm import LLMClient, get_llm
-from .schemas import Dish, Session, TurnResult, Weather
+from .schemas import Dish, Session, TurnResult, UserContext, Weather
 from .weather import default_provider
 
 
@@ -42,11 +42,13 @@ class MoodMunch:
             ctx.city = city
         return Session(session_id=uuid.uuid4().hex[:8], user_id=user_id, ctx=ctx)
 
-    def chat(self, session: Session, message: str) -> TurnResult:
+    def chat(self, session: Session, message: str, *, guided_context: Optional[UserContext] = None) -> TurnResult:
         t0 = time.time()
         session.turn += 1
         session.history.append({"role": "user", "content": message})
         state: Dict[str, Any] = {"message": message, "session": session, "trace": []}
+        if guided_context is not None:
+            state["guided_context"] = guided_context
         out = self.graph.invoke(state)
         reply = out.get("reply", "")
         session.history.append({"role": "assistant", "content": reply})
