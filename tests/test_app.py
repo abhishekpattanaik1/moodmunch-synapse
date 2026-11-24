@@ -37,7 +37,11 @@ class TestChatRecommendations(unittest.TestCase):
             app.selectbox(key="meal_city").select("Hyderabad")
             app.selectbox(key="meal_mood").select("Cool me down")
             llm.complete_json.side_effect = LLMError("provider unavailable")
-            next(b for b in app.button if b.label == "Find my meal").click().run()
+            import streamlit as st
+            with patch.object(st, "form_submit_button", wraps=st.form_submit_button) as submit_button:
+                next(b for b in app.button if b.label == "Find my meal").click().run()
+            self.assertTrue(any(call.args == ("Find my meal",) and call.kwargs.get("disabled")
+                                for call in submit_button.call_args_list))
             self._assert_visible_recommendations(app)
             ctx = app.session_state.session.ctx
             self.assertEqual((ctx.city, ctx.diet, ctx.cuisines, ctx.budget, ctx.needs),

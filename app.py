@@ -77,9 +77,11 @@ def current_weather():
     return w
 
 
-def queue(text: str) -> None:
+def queue(text: str, guided_context: UserContext | None = None) -> None:
+    if st.session_state.queued is not None:
+        return
     st.session_state.chat_open = True
-    st.session_state.queued = text
+    st.session_state.queued = (text, guided_context)
     st.rerun()
 
 
@@ -231,6 +233,8 @@ if page == PAGES[0]:
             portrait = str(ui.ROOT / "assets" / "agents" / "moody-chef.png")
             st.markdown(ui.agent_header(), unsafe_allow_html=True)
             loading = st.empty()
+            queued = st.session_state.queued
+            working = queued is not None
             if not msgs:
                 with st.chat_message("assistant", avatar=portrait):
                     st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
@@ -260,7 +264,9 @@ if page == PAGES[0]:
                     budget = st.number_input("Amount per dish (₹)", min_value=1,
                                              value=session.ctx.budget if session.ctx.budget is not None else 300,
                                              step=50, key="meal_budget")
-                    find_meal = st.form_submit_button("Find my meal", type="primary", use_container_width=True)
+                    find_meal = st.form_submit_button(
+                        "Find my meal", type="primary", use_container_width=True, disabled=working,
+                    )
                 if find_meal:
                     chosen_city = other_city.strip().title() if selected_city == "Other city" else selected_city
                     if not chosen_city:
@@ -303,15 +309,17 @@ if page == PAGES[0]:
                     "Anything else? Message Chef Moody", key="moody_message",
                     placeholder="e.g. less spicy, show more, or order the first one",
                 )
-                submitted = st.form_submit_button("Send message", type="primary", use_container_width=True)
-            prompt = guided_prompt or (message.strip() if submitted else None)
-            if st.session_state.queued:
-                prompt, st.session_state.queued = st.session_state.queued, None
-                guided_context = None
-            if prompt:
+                submitted = st.form_submit_button(
+                    "Send message", type="primary", use_container_width=True, disabled=working,
+                )
+            if queued is not None:
+                st.session_state.queued = None
                 with loading.container():
-                    send(prompt, guided_context)
+                    send(*queued)
                 st.rerun()
+            prompt = guided_prompt or (message.strip() if submitted else None)
+            if prompt:
+                queue(prompt, guided_context)
 
 # ---------------------------------------------------------------- Menu
 elif page == PAGES[1]:
