@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from .filters import relaxation_hints
-from .schemas import DIET_LABEL, Dish, Session, Weather
+from .schemas import DIET_LABEL, Dish, DishCard, Session, Weather
 
 HELP = (
     "Try things like:\n"
@@ -23,7 +23,7 @@ def _spice(n: int) -> str:
     return "🌶️" * n if n else "no spice"
 
 
-def card(dish: Dish, reason: str = "", favorite: bool = False) -> Dict[str, Any]:
+def card(dish: Dish, reason: str = "", favorite: bool = False) -> DishCard:
     return {
         "id": dish.id, "name": dish.name, "price": dish.price, "cuisine": dish.cuisine,
         "diet": DIET_LABEL.get(dish.diet, dish.diet), "spice": dish.spice,
@@ -68,13 +68,13 @@ def _weather_line(w: Optional[Weather], city: Optional[str]) -> str:
 
 
 def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], favorites: List[str],
-            ratings: Dict[str, int]) -> Tuple[str, List[Dict[str, Any]], str]:
+            ratings: Dict[str, int]) -> Tuple[str, List[DishCard], str]:
     intent = state.get("intent", "other")
     outcome = state.get("outcome", "")
     data = state.get("data") or {}
     notes: List[str] = state.get("notes") or []
     weather: Optional[Weather] = state.get("weather")
-    cards: List[Dict[str, Any]] = []
+    cards: List[DishCard] = []
     parts: List[str] = []
     compact_parts: Optional[List[str]] = None
     if notes:

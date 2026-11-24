@@ -52,6 +52,9 @@ class Settings:
     # "llm" = deterministic checks + LLM semantic review (default);
     # "structural" = deterministic checks only (ablation: measures the LLM Critic's marginal value).
     critic_mode: str = "llm"
+    langsmith_tracing: bool = False
+    langsmith_api_key: Optional[str] = None
+    langsmith_project: str = "MoodMunch"
 
 
 def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
@@ -97,4 +100,7 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         db_path=setting("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
         max_revisions=int(setting("MAX_REVISIONS", "2")),
         critic_mode=(setting("CRITIC_MODE", "llm") or "llm").strip().lower(),
+        langsmith_tracing=setting("LANGSMITH_TRACING", "false").strip().lower() in {"true", "1", "yes"},
+        langsmith_api_key=setting("LANGSMITH_API_KEY") or None,
+        langsmith_project=setting("LANGSMITH_PROJECT") or "MoodMunch",
     )
