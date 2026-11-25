@@ -5,10 +5,10 @@ backgroundColor = "#FAF7F0"
 secondaryBackgroundColor = "#F4F3EA"
 textColor = "#29392E"
 font = "sans serif"
-LLM_MODEL=openai/gpt-4o-mini
+LLM_MODEL="openai/gpt-4o-mini"
 OPENROUTER_API_KEY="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"
 OPENWEATHER_API_KEY="cef222334015ab080c4d8bd8397b1bff"
 # live = real OpenWeather calls, fixture = built-in Delhi/Chennai/Shimla/Pune weather for offline demos
-WEATHER_MODE=live
+WEATHER_MODE="live"
 # ---------- App ----------
-DEFAULT_CITY=Hyderabad
+DEFAULT_CITY="Hyderabad"
