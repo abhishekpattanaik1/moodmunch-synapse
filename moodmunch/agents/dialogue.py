@@ -14,7 +14,8 @@ logger = logging.getLogger(__name__)
 # unrestricted natural language onto actions the graph can actually execute.
 SUPPORTED_ACTIONS = {
     "greet", "thanks", "recommend", "more", "update_context", "reset", "select_dish", "confirm",
-    "decline", "favorite", "feedback", "show_favorites", "show_history", "weather_query", "clarify", "other",
+    "decline", "favorite", "feedback", "show_favorites", "show_history", "weather_query", "clarify",
+    "general_question", "other",
 }
 CONTEXT_FIELDS = set(UserContext.__dataclass_fields__) - {"excluded_ids"}
 
@@ -27,6 +28,16 @@ Return one JSON object with these fields:
   "scope": "saved"|"session"}}. Allowed fields: {sorted(CONTEXT_FIELDS)}.
 - dish_ref: exact dish ID or null. dish_refs: array of exact dish IDs or [].
 - rating: integer 1–5 or null. clarification: question or null.
+- answer: plain text for general_question, otherwise null.
+
+Use general_question for informational questions, including questions about food.
+A question asking what a dish is, how it is made, or what it tastes like asks for an
+explanation. Answer it even if the dish is absent from the catalog. Use recommend
+when the user asks for suggestions, and select_dish when they ask to choose or order.
+Answer informational questions directly in plain text from your knowledge. Use the
+conversation to understand follow-ups. State uncertainty when appropriate and do not
+claim to have checked live information. Return no preference updates, dish references,
+or order actions. Use weather_query for current weather in a location.
 
 Use recommend for requests for food or drinks, more for another round of options, and
 update_context for preference changes without a request for options. Include any new
@@ -64,6 +75,11 @@ def _validate_llm(d: Dict) -> Parsed:
     intent = d.get("intent")
     if intent not in SUPPORTED_ACTIONS:
         raise ValueError("Return an action supported by the application")
+    if intent == "general_question":
+        answer = d.get("answer")
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("A general question requires a non-empty answer")
+        return Parsed(intent=intent, answer=answer.strip())
     ups: List[Update] = []
     for u in d.get("updates") or []:
         if not isinstance(u, dict) or u.get("field") not in CONTEXT_FIELDS or u.get("op") not in ("set", "add", "remove", "clear"):

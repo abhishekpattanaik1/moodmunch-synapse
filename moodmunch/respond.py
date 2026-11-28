@@ -170,6 +170,8 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
             parts.append(f"I couldn't get the weather ({err}). Tell me your city, e.g. *I'm in Delhi*.")
     elif intent == "llm_error":
         parts.append("I couldn't process your message just now. Please try again in a moment. Your preferences are unchanged, and no order was placed.")
+    elif intent == "general_question":
+        parts.append(state["parsed"].answer)
     elif intent == "clarify":
         question = state["parsed"].clarification
         parts.append(question or "Which part would you like to change: the meal, drink, budget, or selected dishes?")

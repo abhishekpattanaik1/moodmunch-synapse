@@ -82,6 +82,8 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
 
     def preference(state: GraphState) -> Dict[str, Any]:
         session, parsed, intent = state["session"], state["parsed"], state["intent"]
+        if intent == "general_question":
+            return {"trace": _ev(state, "Preference", "General question left food context untouched")}
         notes: List[str] = []
         more = rerecommend = False
         if intent == "reset":
@@ -123,32 +125,33 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
     def recommender(state: GraphState) -> Dict[str, Any]:
         session = state["session"]
         attempt = state.get("revisions", 0)
+        guided = state.get("guided_context") is not None
         res = recommend(cat, session.ctx, state.get("weather"), state.get("favorites", []),
                         state.get("ratings", {}), llm, state.get("exclude_ids", []),
-                        use_llm=attempt < cfg.max_revisions, message=state["message"],
+                        use_llm=not guided and attempt < cfg.max_revisions, message=state["message"],
                         history=session.history)
         ids = [c["id"] for c in res["candidates"]]
         return {"candidates": res["candidates"],
                 "trace": _ev(state, "Recommender", f"attempt {attempt}: pool={res['pool_size']}, picks={ids}",
                              used_llm=res["used_llm"], llm_error=res["llm_error"])}
 
-    semantic = cfg.critic_mode != "structural"  # CRITIC_MODE=structural is the no-LLM-Critic ablation
-
     def critic(state: GraphState) -> Dict[str, Any]:
         session = state["session"]
-        verdict = critic_agent.review(state.get("candidates", []), cat, session.ctx, state.get("weather"),
-                                      state.get("ratings"), llm=llm, semantic=semantic)
+        # Guided picks use catalog-backed reasons and have no model claims to audit.
+        semantic = cfg.critic_mode != "structural" and state.get("guided_context") is None
+        favorites = state.get("favorites", [])
+        ratings = state.get("ratings", {})
+        weather = state.get("weather")
+        verdict = critic_agent.review(state.get("candidates", []), cat, session.ctx, weather,
+                                      ratings, llm=llm, semantic=semantic, favorites=favorites)
         if any(issue["code"] == "critic_error" for issue in verdict.issues):
             verdict.action = "fallback"
             parsed = state.get("parsed")
-            if state.get("guided_context") is not None or (
-                parsed is not None and parsed.intent == "more"
-            ):
-                cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
-                                                 state.get("favorites", []), state.get("ratings", {}))
+            if parsed is not None and parsed.intent == "more":
+                cands = deterministic_candidates(cat, session.ctx, weather, favorites, ratings)
                 cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
-                checked = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                              state.get("ratings"), semantic=False)
+                checked = critic_agent.review(cands, cat, session.ctx, weather, ratings,
+                                              semantic=False, favorites=favorites)
                 if checked.ok:
                     checked.action = "fallback"
                     return {"verdict": checked, "candidates": cands,
@@ -161,16 +164,15 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
                     "trace": _ev(state, "Critic", "approved", pool=verdict.pool_size)}
         if revisions >= cfg.max_revisions:  # out of retries: safe deterministic fallback
             verdict.action = "fallback"
-            cands = deterministic_candidates(cat, session.ctx, state.get("weather"),
-                                             state.get("favorites", []), state.get("ratings", {}))
-            fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                   state.get("ratings"), llm=llm, semantic=semantic)
+            cands = deterministic_candidates(cat, session.ctx, weather, favorites, ratings)
+            fallback_verdict = critic_agent.review(cands, cat, session.ctx, weather, ratings,
+                                                   llm=llm, semantic=semantic, favorites=favorites)
             if not fallback_verdict.ok:
                 # Catalog descriptions can contain unsupported claims too. Use a
                 # factual explanation, then verify the replacement independently.
                 cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
-                fallback_verdict = critic_agent.review(cands, cat, session.ctx, state.get("weather"),
-                                                       state.get("ratings"), llm=llm, semantic=semantic)
+                fallback_verdict = critic_agent.review(cands, cat, session.ctx, weather, ratings,
+                                                       llm=llm, semantic=semantic, favorites=favorites)
                 if not fallback_verdict.ok:
                     cands = []
             return {"verdict": verdict, "candidates": cands,
