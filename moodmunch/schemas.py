@@ -168,6 +168,7 @@ class Parsed:
     comment: Optional[str] = None
     clarification: Optional[str] = None
     source: str = "llm"
+    answer: Optional[str] = None
 
 
 @dataclass
