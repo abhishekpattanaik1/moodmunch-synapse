@@ -47,12 +47,22 @@ class TestChatRecommendations(unittest.TestCase):
             self.assertEqual((ctx.city, ctx.diet, ctx.cuisines, ctx.budget, ctx.needs),
                              ("Hyderabad", None, [], 300, ["cold_served"]))
             self.assertTrue(all(card["price"] <= 300 for card in app.session_state.messages[-1]["cards"]))
-            self.assertFalse(any("Dialogue agent" in call.args[0] for call in llm.complete_json.call_args_list))
+            llm.complete_json.assert_not_called()
             original_ids = list(app.session_state.session.last_shown)
             app.button(key="nav-1").click().run()
             additions = [b.key for b in app.button if b.key and b.key.startswith("menu-add-") and not b.disabled][:2]
             self.assertEqual(len(additions), 2)
             call_count = llm.complete_json.call_count
+            dish_id = additions[0].removeprefix("menu-add-")
+            heart = f"menu-favorite-{dish_id}"
+            self.assertEqual(app.button(key=heart).label, "♡")
+            app.button(key=heart).click().run()
+            self.assertEqual(app.button(key=heart).label, "♥")
+            app.button(key="nav-2").click().run()
+            self.assertEqual(app.button(key=f"rm{dish_id}").label, "Remove")
+            app.button(key="nav-1").click().run()
+            app.button(key=heart).click().run()
+            self.assertEqual(app.button(key=heart).label, "♡")
             for key in additions:
                 app.button(key=key).click().run()
                 self.assertTrue(app.button(key=key).disabled)
@@ -77,6 +87,11 @@ class TestChatRecommendations(unittest.TestCase):
             app.text_input(key="moody_message").set_value("Suggest a vegan meal under 200")
             next(b for b in app.button if b.label == "Send message").click().run()
             self._assert_visible_recommendations(app)
+            app.button(key="nav-6").click().run()
+            self.assertFalse(app.exception)
+            about = "\n".join(element.value for element in app.markdown)
+            for name in ("Abhishek Patnaik", "Rupesh Kumar", "Sushree Dash"):
+                self.assertIn(name, about)
 
     def _assert_visible_recommendations(self, app):
         self.assertFalse(app.exception)

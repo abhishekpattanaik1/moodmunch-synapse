@@ -13,7 +13,7 @@ from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.schemas import UserContext
 from moodmunch.login import require_login
 
-st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜", layout="wide",
+st.set_page_config(page_title="MoodMunch · food for your mood", page_icon=str(ui.LOGO_PATH), layout="wide",
                    initial_sidebar_state="expanded")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
@@ -145,11 +145,13 @@ if latest_recommendation and latest_recommendation.get("cards"):
 
 # ---------------------------------------------------------------- Discover
 def render_cards(msg: dict) -> None:
+    favorite_ids = set(app.db.list_favorites(session.user_id))
     for start in range(0, len(msg["cards"]), 3):
         row = msg["cards"][start:start + 3]
         for col, c in zip(st.columns(len(row)), row):
             with col, st.container(border=True):
-                st.markdown(ui.dish_card(c, app.catalog[c["id"]].image), unsafe_allow_html=True)
+                display_card = {**c, "favorite": c["id"] in favorite_ids}
+                st.markdown(ui.dish_card(display_card, app.catalog[c["id"]].image), unsafe_allow_html=True)
                 b1, b2 = st.columns([3, 1])
                 if b1.button("🛒 Order", key=f"o{msg['turn']}{c['id']}", type="primary", use_container_width=True):
                     queue(f"order {c['name']}")
@@ -197,19 +199,16 @@ if page == PAGES[0]:
         picks = deterministic_candidates(app.catalog, session.ctx, weather, favs, ratings, k=6)
         if picks:
             title = "Inspired by today's weather" if weather is not None and weather.known else "Popular right now"
-            st.markdown(ui.section(title, "Tap a dish to start an order · everything respects your filters"),
-                        unsafe_allow_html=True)
+            st.markdown(ui.section(title), unsafe_allow_html=True)
             for start in range(0, len(picks), 3):
                 for col, p in zip(st.columns(3), picks[start:start + 3]):
                     d = app.catalog[p["id"]]
-                    with col:
+                    with col, st.container(border=True):
                         st.markdown(ui.inspiration_item(d), unsafe_allow_html=True)
                         if st.button(f"Order · ₹{d.price}", key=f"insp-{d.id}", use_container_width=True):
                             queue(f"order {d.name}")
 
     with chat:
-        if not chat_open:
-            st.markdown(ui.section("Meet your chef", "A good meal starts with a little conversation."), unsafe_allow_html=True)
         st.markdown(ui.chef_launcher_style(compact=chat_open), unsafe_allow_html=True)
         controls = st.columns(2) if chat_open else [st.container()]
         with controls[0]:
@@ -332,7 +331,7 @@ elif page == PAGES[1]:
     all_cuisines = sorted({d.cuisine for d in app.catalog.values()})
     pick = st.multiselect("Cuisine", all_cuisines, default=[], placeholder="All cuisines")
     ratings_now = app.db.latest_ratings(session.user_id)
-    favorite_ids = set(app.db.list_favorites(session.user_id)) if current_picks else set()
+    favorite_ids = set(app.db.list_favorites(session.user_id))
     menu_ctx = session.ctx.copy()
     menu_ctx.cuisines, menu_ctx.excluded_ids = [], []  # browsing ignores chat-only picks
     safe = [d for d in eligible_dishes(app.catalog, menu_ctx, None, ratings_now)
@@ -360,9 +359,23 @@ elif page == PAGES[1]:
                         )
                         st.toast(f"Added {d.name} to your picks.")
                         st.rerun()
-                if st.button("🛒 Order", key=f"menu-{d.id}", use_container_width=True):
+                order_action, favorite_action = st.columns([2, 1])
+                if order_action.button("🛒 Order", key=f"menu-{d.id}", use_container_width=True):
                     st.session_state.nav_to = PAGES[0]
                     queue(f"order {d.name}")
+                is_favorite = d.id in favorite_ids
+                if favorite_action.button(
+                    "♥" if is_favorite else "♡", key=f"menu-favorite-{d.id}",
+                    help=f"{'Remove from' if is_favorite else 'Add to'} favorites · {d.name}",
+                    use_container_width=True,
+                ):
+                    if is_favorite:
+                        app.db.remove_favorite(session.user_id, d.id)
+                        st.toast(f"Removed {d.name} from favorites.")
+                    else:
+                        app.db.add_favorite(session.user_id, d.id)
+                        st.toast(f"Added {d.name} to favorites.")
+                    st.rerun()
 
 # ---------------------------------------------------------------- Favorites
 elif page == PAGES[2]:
@@ -447,6 +460,20 @@ else:
 
 Allergies and diet are enforced in code, never left to the model.
 """)
+    st.markdown(ui.section("Meet the team", "Team 17 · IIT Roorkee"), unsafe_allow_html=True)
+    members = (
+        ("Abhishek Patnaik", "Architecture and integration",
+         "Worked on LLM prompts, LangGraph orchestration, shared context, and interface integration."),
+        ("Rupesh Kumar", "Recommendations and data",
+         "Worked on the Weather and Preference agents, the dish catalog, ranking, favorites, and feedback."),
+        ("Sushree Dash", "User experience and quality",
+         "Worked on the Critic and Order agents, Chef Moody chat, confirmation flows, and multi-turn testing."),
+    )
+    for column, (name, role, contribution) in zip(st.columns(3), members):
+        with column, st.container(border=True):
+            st.markdown(f"#### {name}")
+            st.markdown(f"**{role}**")
+            st.markdown(contribution)
     st.caption(f"LLM: {app.llm.label} · orchestration: {app.engine} · weather mode: {app.settings.weather_mode} · "
                f"LLM calls this run: {app.llm.calls} (tokens in/out: {app.llm.prompt_tokens}/{app.llm.completion_tokens})")
 

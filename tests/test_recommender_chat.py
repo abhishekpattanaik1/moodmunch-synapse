@@ -11,6 +11,71 @@ from moodmunch.weather import fixture_weather
 
 
 class TestRecommenderChat(unittest.TestCase):
+    def test_critic_gets_saved_favorite_status_from_the_current_user(self):
+        from unittest.mock import Mock
+
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = [
+            {"intent": "recommend", "updates": []},
+            {"picks": [
+                {"id": "mango_lassi", "reason": "One of your saved favorites."},
+                {"id": "mint_lime_soda", "reason": "A chilled lime drink."},
+            ]},
+            {"issues": []},
+        ]
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        app.db.add_favorite("favorite-user", "mango_lassi")
+        app.db.add_favorite("other-user", "mint_lime_soda")
+
+        result = app.chat(app.new_session("favorite-user", "Hyderabad"), "Any refreshing suggestions?")
+
+        self.assertEqual(result.outcome, "recommended")
+        system, user = llm.complete_json.call_args.args
+        self.assertIn("independent Critic", system)
+        facts = json.loads(user)["candidates"]
+        favorite_statuses = {row["dish"]["id"]: row["is_saved_favorite"] for row in facts}
+        self.assertTrue(favorite_statuses["mango_lassi"])
+        self.assertFalse(favorite_statuses["mint_lime_soda"])
+
+    def test_one_model_pick_is_completed_with_eligible_dishes(self):
+        from unittest.mock import Mock
+
+        llm = Mock(enabled=True)
+        llm.complete_json.side_effect = [
+            {"intent": "recommend", "updates": [{"field": "item_type", "op": "set", "value": "drink"}]},
+            {"picks": [{"id": "mango_lassi", "reason": "A chilled mango drink."}]},
+            {"issues": []},
+        ]
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
+        session = app.new_session("multiple-picks", "Hyderabad")
+        session.ctx.budget = 150
+
+        result = app.chat(session, "What can I drink?")
+
+        ids = [card["id"] for card in result.cards]
+        self.assertEqual(ids[0], "mango_lassi")
+        self.assertEqual(set(ids), {"mango_lassi", "mint_lime_soda", "cold_coffee"})
+        self.assertEqual(len(ids), 3)
+        self.assertEqual(session.last_shown, ids)
+        review = json.loads(llm.complete_json.call_args.args[1])
+        self.assertEqual([row["dish"]["id"] for row in review["candidates"]], ids)
+
+    def test_invalid_pick_format_uses_catalog_fallback(self):
+        from unittest.mock import Mock
+        from moodmunch.agents.recommender import recommend
+        from moodmunch.catalog import load_catalog
+        from moodmunch.schemas import UserContext
+
+        catalog = load_catalog()
+        llm = Mock(enabled=True)
+        llm.complete_json.return_value = {"picks": [{"id": 123, "reason": "Try this."}]}
+        result = recommend(catalog, UserContext(), None, [], {}, llm)
+
+        self.assertFalse(result["used_llm"])
+        self.assertEqual(result["llm_error"], "Recommender returned an invalid response format")
+        self.assertEqual(len(result["candidates"]), 3)
+        self.assertTrue(all(pick["id"] in catalog for pick in result["candidates"]))
+
     def test_llm_can_consider_matches_outside_tag_ranked_top_six(self):
         from unittest.mock import Mock
         from moodmunch.agents.recommender import recommend
