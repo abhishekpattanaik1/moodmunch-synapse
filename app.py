@@ -17,9 +17,9 @@ st.set_page_config(page_title="MoodMunch · food for your mood", page_icon="🍜
                    initial_sidebar_state="expanded")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
-PAGES = ["🍴 Discover", "📖 Menu", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences", "🌤️ Weather", "ℹ️ About"]
+PAGES = ["🍴 Discover", "📖 Menu", "❤️ Favorites", "🧾 Orders", "⚙️ Preferences", "🌤️ Weather", "💬 Feedback", "ℹ️ About"]
 NAV_ICONS = [":material/explore:", ":material/restaurant_menu:", ":material/favorite:", ":material/receipt_long:",
-             ":material/tune:", ":material/partly_cloudy_day:", ":material/info:"]  # same order as PAGES
+             ":material/tune:", ":material/partly_cloudy_day:", ":material/reviews:", ":material/info:"]  # same order as PAGES
 DIET_OPTIONS = {"No restriction": None, "Vegan": "vegan", "Vegetarian": "vegetarian",
                 "Vegetarian + eggs": "eggetarian", "Non-veg": "non_veg"}
 SPICE_LEVELS = ["None", "Mild", "Medium", "Hot"]
@@ -433,6 +433,54 @@ elif page == PAGES[5]:
         st.info("Set your city in the top bar to see live weather.")
     with st.expander("Shared context the agents are using"):
         st.json(session.ctx.to_dict())
+
+# ---------------------------------------------------------------- Feedback
+elif page == PAGES[6]:
+    from datetime import datetime
+    st.markdown(ui.section("Dish Feedback & Ratings", "Your reviews instantly influence the recommender and critic agents. Rating a dish 1-2★ filters it out; rating 4-5★ boosts it!"), unsafe_allow_html=True)
+    
+    # Form to add feedback
+    with st.expander("📝 Leave new feedback on a dish"):
+        with st.form("new_feedback_form"):
+            # Select from all catalog dishes
+            dish_names = sorted([(d.name, d.id) for d in app.catalog.values()])
+            selected_dish_name, selected_dish_id = st.selectbox(
+                "Choose a dish",
+                options=dish_names,
+                format_func=lambda x: x[0]
+            )
+            rating = st.slider("Rating (Stars)", min_value=1, max_value=5, value=5, help="1-2 stars: Blocked from recommendations. 4-5 stars: Boosted!")
+            comment = st.text_input("Comment (optional)", placeholder="e.g. delicious, too spicy, perfect dessert")
+            
+            if st.form_submit_button("Submit Feedback", type="primary"):
+                app.db.add_feedback(session.user_id, selected_dish_id, rating, comment.strip() or None)
+                st.success(f"Successfully saved feedback for {selected_dish_name}! Ratings: {rating}★")
+                st.toast(f"Feedback saved for {selected_dish_name}")
+                st.rerun()
+
+    # List past feedback
+    feedbacks = app.db.list_feedback(session.user_id)
+    if not feedbacks:
+        st.info("No feedback left yet. Submit a rating above or say something like 'rate Paneer Tikka 5 stars' in the chat!")
+    else:
+        st.write("### Your Saved Ratings & Feedback History")
+        for fb in feedbacks:
+            d = app.catalog.get(fb["dish_id"])
+            if d:
+                with st.container(border=True):
+                    c1, c2 = st.columns([1, 4])
+                    with c1:
+                        # Display stars
+                        stars = "★" * fb["rating"] + "☆" * (5 - fb["rating"])
+                        color = "red" if fb["rating"] <= 2 else "green"
+                        st.markdown(f"<h3 style='color: {color}; margin:0;'>{stars}</h3>", unsafe_allow_html=True)
+                        st.caption(f"{fb['rating']}/5 stars")
+                    with c2:
+                        st.markdown(f"**{d.name}** ({d.cuisine} · {ui.DIET_LABEL[d.diet]})")
+                        if fb["comment"]:
+                            st.markdown(f"💬 *\"{fb['comment']}\"*")
+                        formatted_date = datetime.fromtimestamp(fb["ts"]).strftime("%b %d, %Y %I:%M %p")
+                        st.caption(f"Submitted on {formatted_date}")
 
 # ---------------------------------------------------------------- About
 else:
