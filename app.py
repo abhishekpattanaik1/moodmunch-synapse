@@ -11,7 +11,7 @@ from moodmunch.filters import KNOWN_ALLERGENS, violations  # noqa: E402
 from moodmunch.respond import card as build_dish_card
 from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.schemas import UserContext
-from moodmunch.login import require_login
+from moodmunch.login import require_login, show_recovery_settings
 
 st.set_page_config(page_title="MoodMunch · food for your mood", page_icon=str(ui.LOGO_PATH), layout="wide",
                    initial_sidebar_state="expanded")
@@ -48,7 +48,7 @@ def get_app() -> MoodMunch:
 
 
 app = get_app()
-account = require_login(app.db)
+account = require_login(app.db, app.settings)
 _, account_label, logout_column = st.columns([6, 2, 1])
 with account_label:
     st.caption(f"Signed in as {account['username']}")
@@ -235,7 +235,7 @@ if page == PAGES[0]:
             loading = st.empty()
             queued = st.session_state.queued
             working = queued is not None
-            if not msgs:
+            if not msgs or msgs[-1].get("intent") in {"llm_error", "llm_rate_limited", "llm_billing_error"}:
                 with st.chat_message("assistant", avatar=portrait):
                     st.markdown("Hi, I'm **Chef Moody**, your MoodMunch food companion. "
                                 "Choose your city, mood, food, and budget below — I'll check the weather and find your next meal.")
@@ -448,6 +448,7 @@ elif page == PAGES[4]:
                 max_spice=None if spice == "No limit" else SPICE_LEVELS.index(spice),
                 address=address.strip() or None, payment=payment)
             st.success("Saved!")
+    show_recovery_settings(app.db, account)
 
 # ---------------------------------------------------------------- Weather
 elif page == PAGES[5]:

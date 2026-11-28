@@ -168,6 +168,10 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         else:
             err = weather.error if weather is not None and weather.error else "no city given"
             parts.append(f"I couldn't get the weather ({err}). Tell me your city, e.g. *I'm in Delhi*.")
+    elif intent == "llm_rate_limited":
+        parts.append("The chat provider has reached its request limit. You can still use the guided picker for meal suggestions.")
+    elif intent == "llm_billing_error":
+        parts.append("The chat provider needs available credits. You can still use the guided picker for meal suggestions.")
     elif intent == "llm_error":
         parts.append("I couldn't process your message just now. Please try again in a moment. Your preferences are unchanged, and no order was placed.")
     elif intent == "general_question":
