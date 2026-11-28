@@ -7,7 +7,7 @@ from moodmunch import ui  # noqa: E402
 from moodmunch.config import get_settings  # noqa: E402
 from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
-from moodmunch.filters import KNOWN_ALLERGENS  # noqa: E402
+from moodmunch.filters import KNOWN_ALLERGENS, violations  # noqa: E402
 from moodmunch.respond import card as build_dish_card
 from moodmunch.service import MoodMunch  # noqa: E402
 from moodmunch.schemas import UserContext
@@ -165,7 +165,8 @@ if page == PAGES[0]:
         st.balloons()
     chat_open = st.session_state.get("chat_open", False)
     browse, chat = st.columns([1.65, 1] if chat_open else [4, 1], gap="large")
-    last = max((i for i, m in enumerate(msgs) if m["role"] == "assistant"), default=-1)
+    last = max((i for i, m in enumerate(msgs)
+                if m["role"] == "assistant" and m.get("intent") != "general_question"), default=-1)
     with browse:
         st.markdown(ui.hero(weather, session.ctx.city), unsafe_allow_html=True)
         st.markdown(ui.discovery_note(len(app.catalog), len({d.cuisine for d in app.catalog.values()})),
@@ -291,7 +292,10 @@ if page == PAGES[0]:
                             continue
                         # Keep dish names, prices and reasons visible in the
                         # conversation even when the cards are outside the panel.
-                        st.markdown(m["content"])
+                        if m.get("intent") == "general_question":
+                            st.text(m["content"])
+                        else:
+                            st.markdown(m["content"])
                         if i == last and session.pending_order:
                             ids = session.pending_order.get("dish_ids") or [session.pending_order["dish_id"]]
                             for did in ids:
@@ -322,8 +326,7 @@ if page == PAGES[0]:
 
 # ---------------------------------------------------------------- Menu
 elif page == PAGES[1]:
-    from moodmunch.filters import eligible_dishes
-    st.markdown(ui.section("Full menu", f"{len(app.catalog)} dishes · only dishes that fit your saved filters are shown"),
+    st.markdown(ui.section("Full menu", f"{len(app.catalog)} dishes"),
                 unsafe_allow_html=True)
     if current_picks and st.button(f"View picks ({len(session.last_shown)})", key="menu-view-picks"):
         st.session_state.nav_to = PAGES[0]
@@ -334,24 +337,41 @@ elif page == PAGES[1]:
     favorite_ids = set(app.db.list_favorites(session.user_id))
     menu_ctx = session.ctx.copy()
     menu_ctx.cuisines, menu_ctx.excluded_ids = [], []  # browsing ignores chat-only picks
-    safe = [d for d in eligible_dishes(app.catalog, menu_ctx, None, ratings_now)
-            if not pick or d.cuisine in pick]
-    safe.sort(key=lambda d: (d.cuisine, d.price))
-    hidden = len(app.catalog) - len(eligible_dishes(app.catalog, menu_ctx, None, ratings_now))
+    dishes = [(d, violations(d, menu_ctx, ratings_now)) for d in app.catalog.values()
+              if not pick or d.cuisine in pick]
+    dishes.sort(key=lambda row: (bool(row[1]), row[0].cuisine, row[0].price))
+    hidden = sum(bool(issues) for _, issues in dishes)
+    show_hidden = False
     if hidden:
-        st.caption(f"{hidden} dishes hidden because of your diet / allergy / budget settings.")
-    for start in range(0, len(safe), 4):
+        reason_labels = {
+            "allergen": "allergy settings", "diet": "diet preferences",
+            "requested_diet": "diet preferences", "budget": "budget limit",
+            "spice": "spice limit", "item_type": "requested food or drink type",
+            "serving_temperature": "serving temperature", "dislike": "ingredients you avoid",
+            "low_rating": "previous low ratings",
+        }
+        reasons = sorted({
+            reason_labels.get(issue.code, issue.code.replace("_", " "))
+            for _, issues in dishes for issue in issues
+        })
+        st.caption("Hidden by your current filters · " + " · ".join(reasons))
+        show_hidden = st.checkbox(f"Show hidden dishes ({hidden})", key="menu-show-hidden")
+    visible = [(d, issues) for d, issues in dishes if show_hidden or not issues]
+    for start in range(0, len(visible), 4):
         cols = st.columns(4)
-        for col, d in zip(cols, safe[start:start + 4]):
+        for col, (d, issues) in zip(cols, visible[start:start + 4]):
+            filtered = bool(issues)
             card = {"id": d.id, "name": d.name, "price": d.price, "cuisine": d.cuisine,
                     "diet": ui.DIET_LABEL[d.diet], "spice": d.spice, "calories": d.calories,
                     "protein": d.protein, "reason": d.description, "favorite": False}
             with col, st.container(border=True):
                 st.markdown(ui.dish_card(card, d.image), unsafe_allow_html=True)
+                if filtered:
+                    st.warning("Hidden by your filters · " + " · ".join(issue.detail for issue in issues))
                 if current_picks:
                     already_added = d.id in session.last_shown
                     if st.button("In your picks" if already_added else "Add to picks",
-                                 key=f"menu-add-{d.id}", disabled=already_added, use_container_width=True):
+                                 key=f"menu-add-{d.id}", disabled=already_added or filtered, use_container_width=True):
                         current_picks["cards"].append(build_dish_card(d, d.description, d.id in favorite_ids))
                         session.last_shown.append(d.id)
                         current_picks["content"] += (
@@ -360,7 +380,7 @@ elif page == PAGES[1]:
                         st.toast(f"Added {d.name} to your picks.")
                         st.rerun()
                 order_action, favorite_action = st.columns([2, 1])
-                if order_action.button("🛒 Order", key=f"menu-{d.id}", use_container_width=True):
+                if order_action.button("🛒 Order", key=f"menu-{d.id}", disabled=filtered, use_container_width=True):
                     st.session_state.nav_to = PAGES[0]
                     queue(f"order {d.name}")
                 is_favorite = d.id in favorite_ids

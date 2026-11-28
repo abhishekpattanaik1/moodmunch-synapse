@@ -11,6 +11,43 @@ from moodmunch.weather import fixture_weather
 
 
 class TestRecommenderChat(unittest.TestCase):
+    def test_general_question_answers_without_touching_food_context(self):
+        from unittest.mock import Mock
+
+        llm = Mock(enabled=True)
+        llm.complete_json.return_value = {
+            "intent": "general_question", "answer": "Mars is called the Red Planet.",
+            "updates": [{"field": "budget", "op": "clear"}],
+        }
+        weather = Mock()
+        app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=weather)
+        session = app.new_session("general-knowledge", "Pune")
+        session.ctx.budget = 200
+        session.last_shown = ["masala_oats"]
+        session.pending_order = {"dish_id": "masala_oats"}
+
+        result = app.chat(session, "Which planet is known as the Red Planet?")
+
+        self.assertEqual(result.reply, "Mars is called the Red Planet.")
+        self.assertEqual(result.intent, "general_question")
+        self.assertFalse(result.cards)
+        self.assertIsNone(result.order)
+        self.assertEqual(session.ctx.budget, 200)
+        self.assertEqual(session.last_shown, ["masala_oats"])
+        self.assertEqual(session.pending_order, {"dish_id": "masala_oats"})
+        weather.assert_not_called()
+        llm.complete_json.assert_called_once()
+
+        llm.complete_json.return_value = {
+            "intent": "general_question",
+            "answer": "Rasgulla is a soft, spongy sweet made from chhena and cooked in sugar syrup.",
+        }
+        result = app.chat(session, "Do you know what rasgulla is?")
+        self.assertIn("chhena", result.reply)
+        self.assertFalse(result.cards)
+        self.assertEqual(session.last_shown, ["masala_oats"])
+        self.assertEqual(llm.complete_json.call_count, 2)
+
     def test_critic_gets_saved_favorite_status_from_the_current_user(self):
         from unittest.mock import Mock
 

@@ -50,6 +50,15 @@ class TestChatRecommendations(unittest.TestCase):
             llm.complete_json.assert_not_called()
             original_ids = list(app.session_state.session.last_shown)
             app.button(key="nav-1").click().run()
+            self.assertFalse(any(b.key == "menu-butter_chicken" for b in app.button))
+            self.assertTrue(any("Hidden by your current filters · budget limit" in caption.value
+                                for caption in app.caption))
+            app.checkbox(key="menu-show-hidden").check().run()
+            self.assertTrue(app.button(key="menu-butter_chicken").disabled)
+            self.assertTrue(app.button(key="menu-add-butter_chicken").disabled)
+            self.assertTrue(any("₹360, above the ₹300 budget" in warning.value for warning in app.warning))
+            app.checkbox(key="menu-show-hidden").uncheck().run()
+            self.assertFalse(any(b.key == "menu-butter_chicken" for b in app.button))
             additions = [b.key for b in app.button if b.key and b.key.startswith("menu-add-") and not b.disabled][:2]
             self.assertEqual(len(additions), 2)
             call_count = llm.complete_json.call_count

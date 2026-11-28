@@ -82,6 +82,8 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
 
     def preference(state: GraphState) -> Dict[str, Any]:
         session, parsed, intent = state["session"], state["parsed"], state["intent"]
+        if intent == "general_question":
+            return {"trace": _ev(state, "Preference", "General question left food context untouched")}
         notes: List[str] = []
         more = rerecommend = False
         if intent == "reset":
