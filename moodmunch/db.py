@@ -121,6 +121,13 @@ class Database:
             ).fetchall()
         return {d: r for d, r in rows}  # later rows overwrite earlier ones
 
+    def list_feedback(self, user_id: str) -> List[Dict[str, Any]]:
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT dish_id, rating, comment, ts FROM feedback WHERE user_id=? ORDER BY ts DESC", (user_id,)
+            ).fetchall()
+        return [{"dish_id": r[0], "rating": r[1], "comment": r[2], "ts": r[3]} for r in rows]
+
     # ---- orders ----------------------------------------------------------------
     def place_orders(self, user_id, dishes, address, payment) -> List[Dict[str, Any]]:
         """Persist a confirmed basket atomically; never leave a partial order."""

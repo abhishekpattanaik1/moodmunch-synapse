@@ -92,6 +92,20 @@ _FIXTURES = {
                    main="Clouds", rainy=False),
     "pune": dict(temp_c=26, feels_like_c=27, humidity=55, wind_kmh=9, description="scattered clouds",
                  main="Clouds", rainy=False),
+    "bengaluru": dict(temp_c=22, feels_like_c=22, humidity=65, wind_kmh=14, description="scattered clouds",
+                      main="Clouds", rainy=False),
+    "bhubaneswar": dict(temp_c=29, feels_like_c=32, humidity=75, wind_kmh=8, description="broken clouds",
+                        main="Clouds", rainy=False),
+    "hyderabad": dict(temp_c=19, feels_like_c=19, humidity=59, wind_kmh=11, description="haze",
+                      main="Haze", rainy=False),
+    "jaipur": dict(temp_c=31, feels_like_c=30, humidity=40, wind_kmh=12, description="clear sky",
+                   main="Clear", rainy=False),
+    "kolkata": dict(temp_c=28, feels_like_c=31, humidity=80, wind_kmh=10, description="haze",
+                    main="Haze", rainy=False),
+    "lucknow": dict(temp_c=25, feels_like_c=25, humidity=60, wind_kmh=7, description="clear sky",
+                    main="Clear", rainy=False),
+    "mumbai": dict(temp_c=30, feels_like_c=34, humidity=70, wind_kmh=16, description="few clouds",
+                   main="Clouds", rainy=False),
 }
 FIXTURE_CITIES = tuple(_FIXTURES)
 

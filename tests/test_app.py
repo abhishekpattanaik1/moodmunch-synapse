@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+_TIMEOUT = 30  # seconds – generous enough for cold imports on Windows
+
 
 @unittest.skipUnless(importlib.util.find_spec("streamlit"), "Streamlit is not installed")
 class TestChatRecommendations(unittest.TestCase):
@@ -26,20 +28,20 @@ class TestChatRecommendations(unittest.TestCase):
                                     "WEATHER_MODE": "fixture"}):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"))
             app.secrets["LLM_PROVIDER"] = "openrouter"
-            app.run()
+            app.run(timeout=_TIMEOUT)
             self.assertFalse(app.exception)
             self.assertFalse(any(b.key == 'moody_launcher' for b in app.button))
             app.text_input(key='signup_username').set_value('chat-user')
             app.text_input(key='signup_password').set_value('a long secret password')
             app.text_input(key='signup_confirm').set_value('a long secret password')
-            next(b for b in app.button if b.label == 'Create account').click().run()
-            app.button(key="moody_launcher").click().run()
+            next(b for b in app.button if b.label == 'Create account').click().run(timeout=_TIMEOUT)
+            app.button(key="moody_launcher").click().run(timeout=_TIMEOUT)
             app.selectbox(key="meal_city").select("Hyderabad")
             app.selectbox(key="meal_mood").select("Cool me down")
             llm.complete_json.side_effect = LLMError("provider unavailable")
             import streamlit as st
             with patch.object(st, "form_submit_button", wraps=st.form_submit_button) as submit_button:
-                next(b for b in app.button if b.label == "Find my meal").click().run()
+                next(b for b in app.button if b.label == "Find my meal").click().run(timeout=_TIMEOUT)
             self.assertTrue(any(call.args == ("Find my meal",) and call.kwargs.get("disabled")
                                 for call in submit_button.call_args_list))
             self._assert_visible_recommendations(app)
@@ -49,7 +51,7 @@ class TestChatRecommendations(unittest.TestCase):
             self.assertTrue(all(card["price"] <= 300 for card in app.session_state.messages[-1]["cards"]))
             llm.complete_json.assert_not_called()
             original_ids = list(app.session_state.session.last_shown)
-            app.button(key="nav-1").click().run()
+            app.button(key="nav-1").click().run(timeout=_TIMEOUT)
             self.assertFalse(any(b.key == "menu-butter_chicken" for b in app.button))
             self.assertTrue(any("Hidden by your current filters · budget limit" in caption.value
                                 for caption in app.caption))
@@ -73,30 +75,30 @@ class TestChatRecommendations(unittest.TestCase):
             app.button(key=heart).click().run()
             self.assertEqual(app.button(key=heart).label, "♡")
             for key in additions:
-                app.button(key=key).click().run()
+                app.button(key=key).click().run(timeout=_TIMEOUT)
                 self.assertTrue(app.button(key=key).disabled)
             self.assertEqual(llm.complete_json.call_count, call_count)
             expected_ids = original_ids + [key.removeprefix("menu-add-") for key in additions]
             self.assertEqual(app.session_state.session.last_shown, expected_ids)
             self.assertIsNone(app.session_state.session.pending_order)
-            app.button(key="menu-view-picks").click().run()
+            app.button(key="menu-view-picks").click().run(timeout=_TIMEOUT)
             self._assert_visible_recommendations(app)
             self.assertEqual([c["id"] for c in app.session_state.messages[-1]["cards"]], expected_ids)
             llm.complete_json.side_effect = response
-            next(b for b in app.button if b.label == 'Log out').click().run()
+            next(b for b in app.button if b.label == 'Log out').click().run(timeout=_TIMEOUT)
             self.assertFalse(app.exception)
             self.assertFalse(any(b.key == 'moody_launcher' for b in app.button))
             self.assertNotIn('session', app.session_state)
             app.text_input(key='login_username').set_value('chat-user')
             app.text_input(key='login_password').set_value('a long secret password')
-            next(b for b in app.button if b.label == 'Log in').click().run()
+            next(b for b in app.button if b.label == 'Log in').click().run(timeout=_TIMEOUT)
             self.assertFalse(app.exception)
             self.assertEqual(app.session_state.messages, [])
-            app.button(key="moody_launcher").click().run()
+            app.button(key="moody_launcher").click().run(timeout=_TIMEOUT)
             app.text_input(key="moody_message").set_value("Suggest a vegan meal under 200")
-            next(b for b in app.button if b.label == "Send message").click().run()
+            next(b for b in app.button if b.label == "Send message").click().run(timeout=_TIMEOUT)
             self._assert_visible_recommendations(app)
-            app.button(key="nav-6").click().run()
+            app.button(key="nav-7").click().run()
             self.assertFalse(app.exception)
             about = "\n".join(element.value for element in app.markdown)
             for name in ("Abhishek Patnaik", "Rupesh Kumar", "Sushree Dash"):

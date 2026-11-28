@@ -488,7 +488,8 @@ section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{ gap: 6px; }}
 .st-key-nav-3 [data-testid="stIconMaterial"] {{ background: #FFF0CF; color: #A86F12; }}
 .st-key-nav-4 [data-testid="stIconMaterial"] {{ background: #ECE4F6; color: #6B4E91; }}
 .st-key-nav-5 [data-testid="stIconMaterial"] {{ background: #DDEEF6; color: #2F7194; }}
-.st-key-nav-6 [data-testid="stIconMaterial"] {{ background: #E7E9E2; color: #56604C; }}
+.st-key-nav-6 [data-testid="stIconMaterial"] {{ background: #E3ECEC; color: #2F6B6B; }}
+.st-key-nav-7 [data-testid="stIconMaterial"] {{ background: #E7E9E2; color: #56604C; }}
 [class*="st-key-nav-"] button[kind="primary"] [data-testid="stIconMaterial"] {{ background: linear-gradient(135deg,{BRAND_A},{BRAND_B}); color: #fff; box-shadow: 0 4px 10px rgba(217,93,57,.3); }}
 [class*="st-key-nav-"] button {{
     justify-content: flex-start; text-align: left; position: relative;

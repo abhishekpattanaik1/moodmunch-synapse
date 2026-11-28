@@ -24,7 +24,7 @@ PRESETS = {
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "model": "gemini-2.5-flash-lite",
+        "model": "gemini-flash-lite-latest",
         "key_env": "GEMINI_API_KEY",
     },
     "openrouter": {
