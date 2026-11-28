@@ -55,6 +55,11 @@ class Settings:
     langsmith_tracing: bool = False
     langsmith_api_key: Optional[str] = None
     langsmith_project: str = "MoodMunch"
+    smtp_host: Optional[str] = None
+    smtp_port: int = 587
+    smtp_from: Optional[str] = None
+    smtp_username: Optional[str] = None
+    smtp_password: Optional[str] = None
 
 
 def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
@@ -99,6 +104,11 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         default_city=setting("DEFAULT_CITY") or None,
         db_path=setting("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
         max_revisions=int(setting("MAX_REVISIONS", "2")),
+        smtp_host=setting("SMTP_HOST") or None,
+        smtp_port=int(setting("SMTP_PORT", "587")),
+        smtp_from=setting("SMTP_FROM") or None,
+        smtp_username=setting("SMTP_USERNAME") or None,
+        smtp_password=setting("SMTP_PASSWORD") or None,
         critic_mode=(setting("CRITIC_MODE", "llm") or "llm").strip().lower(),
         langsmith_tracing=setting("LANGSMITH_TRACING", "false").strip().lower() in {"true", "1", "yes"},
         langsmith_api_key=setting("LANGSMITH_API_KEY") or None,

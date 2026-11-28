@@ -20,6 +20,15 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS login_attempts (
     username TEXT PRIMARY KEY, failures INTEGER NOT NULL, locked_until REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS password_recovery (
+    user_id TEXT PRIMARY KEY REFERENCES users(id), code_hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_emails (
+    user_id TEXT PRIMARY KEY REFERENCES users(id), email TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS email_reset_codes (
+    user_id TEXT PRIMARY KEY REFERENCES users(id), code_hash TEXT NOT NULL, issued_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS prefs (
     user_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
     PRIMARY KEY (user_id, key)

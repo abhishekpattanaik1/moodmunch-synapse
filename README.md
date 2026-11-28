@@ -57,6 +57,16 @@ username for 15 minutes. **Log out** clears the browser session's chat and accou
 state. Refreshing or reconnecting may require signing in again.
 
 Existing shared demo data is retained in SQLite and is not assigned to new accounts.
+For password recovery, save an email at signup or under **Preferences → Password
+recovery**. You can also generate and save a one-time recovery code there.
+Use the **Reset password** tab on the sign-in page to enter either code.
+Email reset codes expire after 15 minutes. Resetting a password signs out older sessions.
+
+To enable email delivery, set `SMTP_HOST` and `SMTP_FROM` in the environment
+or Streamlit secrets. Set `SMTP_USERNAME` and `SMTP_PASSWORD` if your relay
+requires authentication. `SMTP_PORT` defaults to 587 with STARTTLS. Port 465
+uses implicit TLS.
+
 On Community Cloud, local SQLite data can be lost when the app is redeployed or
 its filesystem is reset; use persistent storage for durable accounts.
 

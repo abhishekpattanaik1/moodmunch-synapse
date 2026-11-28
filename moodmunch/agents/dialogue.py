@@ -206,8 +206,9 @@ def parse_message(text: str, session: Session, catalog: Dict[str, Dish], llm: Op
         names = [catalog[i].name for i in session.last_shown if i in catalog]
         parsed = llm_parse(text, session, names, llm, catalog)
     except (LLMError, ValueError, TypeError, KeyError) as exc:
-        logger.warning("Dialogue LLM parsing failed (%s)", type(exc).__name__)
-        intent = "llm_billing_error" if getattr(exc.__cause__, "status_code", None) == 402 else "llm_error"
+        status = getattr(exc.__cause__, "status_code", None)
+        logger.warning("Dialogue LLM parsing failed (%s, provider status=%s)", type(exc).__name__, status)
+        intent = {402: "llm_billing_error", 429: "llm_rate_limited"}.get(status, "llm_error")
         return Parsed(intent=intent, source="llm_error")
     if parsed.intent == "confirm" and (not session.pending_order or parsed.updates):
         parsed.intent = "update_context" if parsed.updates else "other"

@@ -1,5 +1,7 @@
 import unittest
-from moodmunch.auth import authenticate, create_account
+from moodmunch.auth import (authenticate, create_account, generate_recovery_code,
+                           issue_email_reset_code, reset_password, save_account_email,
+                           session_is_current)
 from moodmunch.db import Database
 
 
@@ -44,3 +46,33 @@ class TestAccounts(unittest.TestCase):
         two=create_account(self.db,'chef2','a long secret password')
         self.db.save_pref(one['id'],'city','Pune')
         self.assertEqual(self.db.load_profile(two['id']),{})
+
+    def test_reset_uses_one_code_and_invalidates_older_sessions(self):
+        original = 'a long secret password'
+        new = 'a different secret password'
+        account = create_account(self.db, 'chef', original)
+        code = generate_recovery_code(self.db, account, original)
+        self.db.save_pref(account['id'], 'city', 'Pune')
+        self.assertTrue(reset_password(self.db, ' CHEF ', code, new))
+        self.assertFalse(reset_password(self.db, 'chef', code, original))
+        self.assertFalse(session_is_current(self.db, account))
+        self.assertIsNone(authenticate(self.db, 'chef', original))
+        self.assertEqual(authenticate(self.db, 'chef', new)['id'], account['id'])
+        self.assertEqual(self.db.load_profile(account['id']), {'city': 'Pune'})
+
+    def test_email_code_expires_and_email_changes_invalidate_it(self):
+        original = 'a long secret password'
+        new = 'a different secret password'
+        account = create_account(self.db, 'chef', original, 'chef@example.com')
+        self.assertIsNone(issue_email_reset_code(self.db, 'chef', 'other@example.com'))
+        recipient, code = issue_email_reset_code(self.db, 'chef', 'CHEF@example.com')
+        self.assertEqual(recipient, 'chef@example.com')
+        self.assertIsNone(issue_email_reset_code(self.db, 'chef', recipient))
+        with self.db._conn() as connection:
+            connection.execute('UPDATE email_reset_codes SET issued_at=0')
+        self.assertFalse(reset_password(self.db, 'chef', code, new))
+        _, code = issue_email_reset_code(self.db, 'chef', recipient)
+        save_account_email(self.db, account, original, 'new@example.com')
+        self.assertFalse(reset_password(self.db, 'chef', code, new))
+        _, code = issue_email_reset_code(self.db, 'chef', 'new@example.com')
+        self.assertTrue(reset_password(self.db, 'chef', code, new))
