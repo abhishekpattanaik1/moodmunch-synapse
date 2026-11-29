@@ -29,6 +29,7 @@ class TestChatRecommendations(unittest.TestCase):
             app.secrets["LLM_FALLBACK_PROVIDER"] = "none"
             app.secrets["DB_PATH"] = ":memory:"
             app.secrets["WEATHER_MODE"] = "fixture"
+            app.secrets["OPENWEATHER_API_KEY"] = "fake-weather-key"
             app.run(timeout=_TIMEOUT)
             self.assertFalse(app.exception)
             self.assertFalse(any(b.key == 'moody_launcher' for b in app.button))
@@ -104,6 +105,9 @@ class TestChatRecommendations(unittest.TestCase):
             about = "\n".join(element.value for element in app.markdown)
             for name in ("Abhishek Patnaik", "Rupesh Kumar", "Sushree Dash"):
                 self.assertIn(name, about)
+            captions = "\n".join(element.value for element in app.caption)
+            self.assertIn("OpenWeather key: configured", captions)
+            self.assertNotIn("fake-weather-key", captions)
 
     def _assert_visible_recommendations(self, app):
         self.assertFalse(app.exception)
