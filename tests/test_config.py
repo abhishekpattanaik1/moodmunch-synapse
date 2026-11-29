@@ -40,20 +40,42 @@ class TestSecretSettings(unittest.TestCase):
         self.assertEqual(settings.llm_api_key, "fake-cloud")
         self.assertEqual(settings.openweather_api_key, "fake-cloud-weather")
 
-    def test_environment_overrides_secrets(self):
+    def test_cli_environment_overrides_local_secrets(self):
+        (self.root / ".streamlit").mkdir()
+        (self.root / ".streamlit" / "secrets.toml").write_text(
+            'LLM_PROVIDER = "openai"\nWEATHER_MODE = "live"\n')
         with patch.dict(os.environ, {"LLM_PROVIDER": "groq", "WEATHER_MODE": "fixture"}):
-            settings = get_settings({"LLM_PROVIDER": "openai", "WEATHER_MODE": "live"})
+            settings = get_settings()
         self.assertEqual(settings.llm_provider, "groq")
         self.assertEqual(settings.weather_mode, "fixture")
 
-    def test_blank_environment_weather_key_does_not_hide_cloud_secret(self):
-        for env_key, expected in (("", "fake-cloud-weather"),
-                                  ("   ", "fake-cloud-weather"),
-                                  (" fake-env-weather ", "fake-env-weather")):
+    def test_cloud_weather_key_ignores_environment(self):
+        for env_key in ("", "   ", " fake-env-weather "):
             with self.subTest(env_key=env_key):
                 with patch.dict(os.environ, {"OPENWEATHER_API_KEY": env_key}):
                     settings = get_settings({"OPENWEATHER_API_KEY": " fake-cloud-weather "})
-                self.assertEqual(settings.openweather_api_key, expected)
+                self.assertEqual(settings.openweather_api_key, "fake-cloud-weather")
+
+    def test_streamlit_uses_only_its_secrets(self):
+        environment = {"LLM_PROVIDER": "groq", "WEATHER_MODE": "fixture",
+                       "LLM_API_KEY": "env-primary", "COHERE_API_KEY": "env-fallback",
+                       "LANGSMITH_API_KEY": "env-tracing", "SMTP_PASSWORD": "env-smtp"}
+        (self.root / ".env").write_text("OPENWEATHER_API_KEY=dotenv-weather\n")
+        with patch.dict(os.environ, environment):
+            settings = get_settings({"OPENROUTER_API_KEY": "cloud-primary",
+                                     "COHERE_API_KEY": "cloud-fallback",
+                                     "LANGSMITH_API_KEY": "cloud-tracing",
+                                     "SMTP_PASSWORD": "cloud-smtp"})
+            empty = get_settings({})
+        self.assertEqual(settings.llm_provider, "openrouter")
+        self.assertEqual(settings.weather_mode, "live")
+        self.assertEqual(settings.llm_api_key, "cloud-primary")
+        self.assertEqual(settings.cohere_api_key, "cloud-fallback")
+        self.assertEqual(settings.langsmith_api_key, "cloud-tracing")
+        self.assertEqual(settings.smtp_password, "cloud-smtp")
+        self.assertIsNone(settings.openweather_api_key)
+        self.assertIsNone(empty.llm_api_key)
+        self.assertIsNone(empty.cohere_api_key)
 
     def test_missing_secrets_uses_defaults(self):
         settings = get_settings()

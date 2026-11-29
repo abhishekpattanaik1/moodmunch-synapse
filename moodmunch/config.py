@@ -1,7 +1,6 @@
-"""Settings precedence: environment > Streamlit/local secrets > .env > defaults.
+"""The web app uses Streamlit secrets and built-in defaults.
 
-Streamlit supplies its secrets mapping on local and Community Cloud runs.
-CLI runs read the project's .streamlit/secrets.toml directly.
+CLI settings retain environment > local secrets > .env > defaults.
 """
 from __future__ import annotations
 
@@ -66,13 +65,15 @@ class Settings:
 
 
 def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
-    try:
-        from dotenv import dotenv_values
-    except ImportError:  # python-dotenv is optional at runtime
-        values = {}
-    else:
-        values = dict(dotenv_values(ROOT / ".env"))
-    if secrets is None:
+    cli = secrets is None
+    values: dict[str, Optional[str]] = {}
+    if cli:
+        try:
+            from dotenv import dotenv_values
+        except ImportError:  # python-dotenv is optional at runtime
+            pass
+        else:
+            values.update(dotenv_values(ROOT / ".env"))
         path = ROOT / ".streamlit" / "secrets.toml"
         if path.exists():
             with path.open("rb") as stream:
@@ -80,7 +81,8 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
     values.update({k: str(v) for k, v in (secrets or {}).items()
                    if isinstance(v, (str, int, float, bool))})
     configured_weather_key = (values.get("OPENWEATHER_API_KEY") or "").strip()
-    values.update(os.environ)
+    if cli:
+        values.update(os.environ)
 
     def setting(key: str, default: Optional[str] = None) -> Optional[str]:
         return values.get(key, default)

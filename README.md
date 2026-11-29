@@ -10,19 +10,14 @@ Six cooperating agents (Dialogue, Weather, Preference, Recommender, Critic, Orde
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # Windows: copy .env.example .env   then edit it
 ```
 
 **An LLM provider is required.** Configure `.streamlit/secrets.toml` with
 `LLM_PROVIDER = "openrouter"`, `OPENROUTER_API_KEY`, and your `LLM_MODEL`.
 There is no offline dialogue parser or mock application mode.
 
-**Step 2 – add the real pieces** by editing `.env`:
-```
-OPENWEATHER_API_KEY=your_key
-WEATHER_MODE=live
-LLM_PROVIDER=ollama          # needs: install Ollama, then `ollama pull llama3.2:3b`
-```
+**Step 2 – configure the app** in `.streamlit/secrets.toml`. Set
+`OPENWEATHER_API_KEY` and `WEATHER_MODE = "live"` for live weather.
 Other low-cost options: `groq` (fast, free tier, `GROQ_API_KEY`), `gemini`, `openrouter`, `openai` (`gpt-4o-mini`).
 Override the model with `LLM_MODEL=...`. Model names change over time — check your provider's current list.
 
@@ -62,8 +57,8 @@ recovery**. You can also generate and save a one-time recovery code there.
 Use the **Reset password** tab on the sign-in page to enter either code.
 Email reset codes expire after 15 minutes. Resetting a password signs out older sessions.
 
-To enable email delivery, set `SMTP_HOST` and `SMTP_FROM` in the environment
-or Streamlit secrets. Set `SMTP_USERNAME` and `SMTP_PASSWORD` if your relay
+To enable email delivery, set `SMTP_HOST` and `SMTP_FROM` in Streamlit Secrets.
+Set `SMTP_USERNAME` and `SMTP_PASSWORD` if your relay
 requires authentication. `SMTP_PORT` defaults to 587 with STARTTLS. Port 465
 uses implicit TLS.
 
@@ -77,7 +72,7 @@ dish cards, weather, order receipt and trace events. Use `result.model_dump(mode
 when a caller needs a JSON-compatible dictionary.
 
 To enable LangSmith, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in
-the environment or Streamlit secrets. Set `LANGSMITH_PROJECT` to choose a
+Streamlit Secrets. Set `LANGSMITH_PROJECT` to choose a
 project. It defaults to `MoodMunch`. Restart the app after changing these settings.
 
 Each LangSmith run records the turn's latency, intent, outcome, recommendation
@@ -140,7 +135,7 @@ Safety is judged against **ground-truth constraints written in each scenario**, 
 
 ## 4. Deploy to Streamlit Community Cloud
 1. Push to GitHub (`.env` and `data/moodmunch.db` are git-ignored).
-2. New app → select `app.py`. In **Secrets**, paste the contents of `.streamlit/secrets.toml.example` with real keys.
+2. New app → select `app.py`. In **Secrets**, enter the top-level settings shown below with real keys.
 3. Use a **hosted** LLM there (e.g. `groq`); a local Ollama is not reachable from the cloud.
 4. The filesystem is ephemeral: saved preferences/orders reset when the app restarts. For persistence swap `db.py` to a hosted database.
 
@@ -169,16 +164,19 @@ For local development, put top-level settings in `.streamlit/secrets.toml`
 (which is ignored by Git):
 
 ```toml
-LLM_PROVIDER = "openai"
-OPENAI_API_KEY = "your-key"
+LLM_PROVIDER = "openrouter"
+OPENROUTER_API_KEY = "your-primary-key"
+LLM_FALLBACK_PROVIDER = "cohere"
+COHERE_API_KEY = "your-fallback-key"
 WEATHER_MODE = "live"
 OPENWEATHER_API_KEY = "your-weather-key"
 ```
 
-On Streamlit Community Cloud, paste those settings into the app's **Settings → Secrets**.
-The UI reads `st.secrets` in both environments. CLI and evaluation runs can also
-read the local secrets file directly. Each setting is resolved in this order:
-process environment, secrets, `.env`, then built-in defaults. Use each key once.
+On Streamlit Community Cloud, enter those settings in **Settings → Secrets**.
+The web app reads all provider, weather, monitoring and email settings from
+`st.secrets`, with built-in defaults for omitted settings. Keep the keys at
+the top level and define each key once. CLI and evaluation runs still resolve
+settings from the process environment, local secrets, `.env`, then built-in defaults.
 Restart the app after changing secrets, since the application resource is cached.
 Python 3.11 or later is required for TOML support.
 
@@ -192,8 +190,7 @@ state remain enforced in code. The legacy offline parser has been removed. Tests
 
 ### Critic inference
 
-Set `LLM_FALLBACK_PROVIDER = "cohere"` and `COHERE_API_KEY` in the environment
-or Streamlit secrets to use Cohere when
+Set `LLM_FALLBACK_PROVIDER = "cohere"` and `COHERE_API_KEY` in Streamlit Secrets to use Cohere when
 Dialogue cannot interpret a chat turn with the primary provider, and for the
 final recommendation fallback. Order selections still require a separate
 confirmation. `COHERE_MODEL` can override the default `command-a-plus-05-2026`.
