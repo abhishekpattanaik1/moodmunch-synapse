@@ -13,7 +13,7 @@ from .catalog import load_catalog
 from .config import Settings, get_settings
 from .db import Database
 from .graph import Deps, build_graph
-from .llm import LLMClient, get_llm
+from .llm import LLMClient, get_cohere_fallback, get_llm
 from .monitoring import TurnMonitor
 from .schemas import Dish, Session, TurnResult, UserContext, Weather
 from .weather import default_provider
@@ -33,7 +33,8 @@ class MoodMunch:
         self.llm = llm or get_llm(self.settings)
         self.catalog = catalog or load_catalog()
         self.weather_provider = weather_provider or default_provider(self.settings)
-        self.deps = Deps(self.db, self.llm, self.catalog, self.settings, self.weather_provider)
+        self.deps = Deps(self.db, self.llm, self.catalog, self.settings, self.weather_provider,
+                         fallback_llm=get_cohere_fallback(self.settings))
         self.graph = build_graph(self.deps)
         self.monitor = TurnMonitor(self.settings)
 

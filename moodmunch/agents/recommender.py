@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from ..filters import eligible_dishes, rank
 from ..llm import LLMClient, LLMError
-from ..schemas import Dish, UserContext, Weather
+from ..schemas import Dish, Parsed, UserContext, Weather, to_jsonable
 
 NEED_LABEL = {
     "hot_served": "something hot", "cold_served": "something cooling", "light": "light",
@@ -74,6 +74,8 @@ _SYSTEM = """You are the Recommender agent of MoodMunch. From the SHORTLIST of d
 safe for this user) pick 3 distinct dishes when available, best first, and give each a one-sentence reason (max 22 words) that
 connects the dish to the weather and the user's wishes. Only use facts present in the shortlist data.
 Use the latest chat request and recent conversation to understand cravings and follow-up requests.
+Use the Dialogue interpretation to understand the requested changes. Apply the current structured
+constraints after those changes and choose only from the supplied shortlist.
 Needs and wants contain unrestricted natural-language preferences. Interpret their meaning,
 including moods and occasions, rather than requiring matches to catalog tags or keywords.
 Use the ingredients and description to match requested flavors, textures and preparation styles.
@@ -90,6 +92,7 @@ def recommend(
     ratings: Dict[str, int], llm: Optional[LLMClient], exclude_ids: Iterable[str] = (),
     use_llm: bool = True, message: str = "",
     history: Sequence[Dict[str, str]] = (),
+    parsed: Optional[Parsed] = None, fallback: bool = False,
 ) -> Dict[str, Any]:
     excl = set(exclude_ids)
     pool = [d for d in eligible_dishes(catalog, ctx, weather, ratings) if d.id not in excl]
@@ -97,8 +100,8 @@ def recommend(
     base = [{"id": d.id, "reason": template_reason(d, ctx, weather, favorites), "score": s}
             for d, s in ranked[:TOP_K]]
     info: Dict[str, Any] = {"pool_size": len(pool), "used_llm": False, "llm_error": None}
-    if not (use_llm and llm is not None and llm.enabled and len(ranked) > 1):
-        return {"candidates": base, **info}
+    if not (use_llm and llm is not None and llm.enabled and len(ranked) >= (1 if fallback else 2)):
+        return {"candidates": [] if fallback else base, **info}
     # Let the model assess every eligible item: tag-based preselection can
     # discard the best semantic match for an unfamiliar preference.
     shortlist = ranked
@@ -114,28 +117,38 @@ def recommend(
     user = (f"User wishes: {ctx.summary()}\nWeather: {weather.summary() if weather else 'unknown'}"
             f"{' (raining)' if weather and weather.rainy else ''}\nSHORTLIST: "
             + json.dumps(facts, ensure_ascii=False, separators=(",", ":")))
-    conversation = [{"role": turn.get("role", "user"), "content": turn.get("content", "")}
-                    for turn in history[-6:]]
-    user += "\nCHAT: " + json.dumps({"latest_message": message, "recent_conversation": conversation}, ensure_ascii=False)
+    conversation = list(history[-8:])
+    if conversation and conversation[-1].get("role") == "user" and conversation[-1].get("content") == message:
+        conversation.pop()
+    user += "\nCHAT: " + json.dumps({
+        "latest_message": message, "recent_conversation": conversation,
+        "dialogue_interpretation": to_jsonable(parsed),
+    }, ensure_ascii=False)
+    system = _SYSTEM
+    if fallback:
+        system += ("\nThis is a fallback pass. Choose only IDs from the shortlist that fit the latest request. "
+                   "Use the fixed reason 'Matches your current food constraints.'")
+    eligible_ids = {dish.id for dish, _ in shortlist}
     try:
-        data = llm.complete_json(_SYSTEM, user, max_tokens=450, temperature=0.3)
+        data = llm.complete_json(system, user, max_tokens=450, temperature=0.0 if fallback else 0.3)
         response = RecommendationOutput.model_validate(data)
         if response.picks:
             cands = []
             seen = set()
             for pick in response.picks:
-                if pick.id in seen:
+                if pick.id in seen or (fallback and pick.id not in eligible_ids):
                     continue
                 seen.add(pick.id)
-                reason = pick.reason.strip()
+                reason = "Matches your current food constraints." if fallback else pick.reason.strip()
                 if not reason and pick.id in catalog:
                     reason = template_reason(catalog[pick.id], ctx, weather, favorites)
                 cands.append({"id": pick.id, "reason": reason, "score": 0.0})
-            cands.extend(c for c in base if c["id"] not in seen)
-            info["used_llm"] = True
+            if not fallback:
+                cands.extend(c for c in base if c["id"] not in seen)
+            info["used_llm"] = bool(cands)
             return {"candidates": cands[:TOP_K], **info}
     except ValidationError:
         info["llm_error"] = "Recommender returned an invalid response format"
     except LLMError as exc:
         info["llm_error"] = str(exc)[:200]
-    return {"candidates": base, **info}
+    return {"candidates": [] if fallback else base, **info}

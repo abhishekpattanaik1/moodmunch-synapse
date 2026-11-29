@@ -305,15 +305,15 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         self.assertFalse(verdict.ok)
         self.assertIn('critic_error',[i['code'] for i in verdict.issues])
 
-    def test_fallback_explanations_are_verified(self):
+    def test_fallback_replaces_model_explanations(self):
         from dataclasses import replace
         from moodmunch.graph import build_nodes
         app = make_app()
         dish = replace(CAT["paneer_tikka_bowl"], description="A vegan pick")
-        app.llm.complete_json.side_effect = [
-            {"issues": [{"dish_id": dish.id, "code": "false_claim", "detail": "Contains dairy"}]},
-            {"issues": [{"dish_id": dish.id, "code": "false_claim", "detail": "Contains dairy"}]},
-            {"issues": []}]
+        app.llm.complete_json.return_value = {
+            "picks": [{"id": dish.id, "reason": "A vegan pick"}],
+        }
+        app.llm.complete_json.side_effect = None
         app.deps.catalog = {dish.id: dish}
         session = app.new_session("fallback-user", "Pune")
         result = build_nodes(app.deps)["critic"]({
@@ -323,18 +323,42 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
         self.assertEqual(result["verdict"].action, "fallback")
         self.assertTrue(result["candidates"])
         self.assertEqual(result["candidates"][0]["reason"], "Matches your current food constraints.")
-        self.assertEqual(app.llm.complete_json.call_count, 3)
+        self.assertEqual(app.llm.complete_json.call_count, 1)
 
-    def test_unavailable_critic_withholds_picks_in_graph(self):
-        from moodmunch.graph import build_nodes
+    def test_drinks_request_uses_model_fallback_when_critic_is_unavailable(self):
+        import json
+        from dataclasses import replace
+        from unittest.mock import patch
+
         app = make_app()
-        app.llm.complete_json.side_effect = LLMError("unavailable")
-        session = app.new_session("critic-unavailable")
-        result = build_nodes(app.deps)["critic"]({"session": session,
-            "candidates": [{"id": "masala_oats", "reason": "A warm bowl."}]})
-        self.assertEqual(result["outcome"], "critic_unavailable")
-        self.assertEqual(result["candidates"], [])
-        self.assertFalse(result["verdict"].ok)
+        app = MoodMunch(settings=replace(app.settings, cohere_api_key="test-key"),
+                        db=app.db, llm=app.llm, weather_provider=fixture_weather)
+        app.llm.complete_json.side_effect = [
+            {"intent": "recommend", "updates": [
+                {"field": "item_type", "op": "set", "value": "drink", "scope": "session"}]},
+            {"picks": [{"id": "mint_lime_soda", "reason": "An unsupported health claim."}]},
+            LLMError("unavailable"),
+        ]
+        session = app.new_session("critic-unavailable", "Hyderabad")
+        session.ctx.budget = 110
+        fallback = app.deps.fallback_llm
+        self.assertEqual(fallback.s.llm_provider, "cohere")
+        self.assertEqual(fallback.s.llm_base_url, "https://api.cohere.ai/compatibility/v1")
+        with patch.object(fallback, "complete_json", return_value={
+            "picks": [{"id": "mint_lime_soda", "reason": "Refreshing"},
+                      {"id": "cold_coffee", "reason": "Over budget"}],
+        }) as cohere:
+            result = app.chat(session, "Add some drinks")
+        cohere.assert_called_once()
+        self.assertEqual(result.outcome, "recommended")
+        self.assertEqual({card["id"] for card in result.cards}, {"mint_lime_soda"})
+        self.assertTrue(all(card["reason"] == "Matches your current food constraints." for card in result.cards))
+        self.assertEqual(session.last_shown, [card["id"] for card in result.cards])
+        self.assertEqual(app.llm.complete_json.call_count, 3)
+        for call in (app.llm.complete_json.call_args_list[1], cohere.call_args):
+            request = json.loads(call.args[1].split("\nCHAT: ", 1)[1])
+            self.assertEqual(request["latest_message"], "Add some drinks")
+            self.assertEqual(request["dialogue_interpretation"]["updates"][0]["value"], "drink")
 
     def test_empty_when_options_exist(self):
         self.assertFalse(critic.review([], CAT, UserContext(), None).ok)
@@ -342,7 +366,7 @@ class TestCriticCatchesBadRecommendations(unittest.TestCase):
 
 
 class TestGraphLoopWithMisbehavingLLM(unittest.TestCase):
-    """An LLM that recommends an allergen must be caught and replaced by the safe fallback."""
+    """An LLM that repeatedly offers unsafe picks must never put them on screen."""
 
     def test_bad_llm_is_contained(self):
         class BadLLM:
@@ -367,9 +391,8 @@ class TestGraphLoopWithMisbehavingLLM(unittest.TestCase):
         s = app.new_session("u", "Pune")
         r = app.chat(s, "I'm allergic to peanuts and I'm vegetarian. Suggest something.")
         ids = [c["id"] for c in r.cards]
-        self.assertTrue(ids)
-        self.assertNotIn("kung_pao_chicken", ids)
-        self.assertNotIn("made_up_dish", ids)
+        self.assertEqual(ids, [])
+        self.assertEqual(r.outcome, "critic_unavailable")
         agents = [t["summary"] for t in r.trace if t["agent"] == "Critic"]
         self.assertTrue(any("revise" in a or "fallback" in a for a in agents))
 

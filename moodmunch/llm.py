@@ -7,6 +7,7 @@ different base_url. All chat understanding requires a configured LLM provider.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
 from .config import Settings, get_settings
@@ -86,8 +87,13 @@ class LLMClient:
         if self.s.llm_provider == "openrouter" and self.s.llm_model == "openrouter/free":
             # The router can choose reasoning models that need tokens before emitting JSON.
             max_tokens = max(max_tokens, 4096)
+        if self.s.llm_provider == "cohere" and json_mode:
+            # The compatibility endpoint may emit reasoning ahead of the object.
+            max_tokens = max(max_tokens, 2048)
         kwargs = dict(model=self.s.llm_model, messages=msgs, temperature=temperature,
                       max_tokens=max_tokens)
+        if self.s.llm_provider == "cohere":
+            kwargs["reasoning_effort"] = "none"
         client = self._get_client()
         self.calls += 1
         try:
@@ -138,6 +144,14 @@ class LLMClient:
 
 
 _clients: Dict[Any, LLMClient] = {}
+
+
+def get_cohere_fallback(settings: Settings) -> Optional[LLMClient]:
+    if not settings.cohere_api_key:
+        return None
+    return get_llm(replace(settings, llm_provider="cohere", llm_model=settings.cohere_model,
+                           llm_base_url="https://api.cohere.ai/compatibility/v1",
+                           llm_api_key=settings.cohere_api_key))
 
 
 def get_llm(settings: Optional[Settings] = None) -> LLMClient:
