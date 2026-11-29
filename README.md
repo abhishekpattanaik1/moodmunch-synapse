@@ -1,204 +1,128 @@
-# MoodMunch 🍜
-**A context-preserving multi-agent assistant for weather- and preference-aware food recommendations**
+# MoodMunch
+
+MoodMunch helps you choose a meal based on your mood, budget, dietary needs and
+local weather. Use the guided picker or chat with Chef Moody, then select dishes
+and confirm a simulated order. The app includes 70 dishes across 15 cuisine labels.
+
 IIT Roorkee · Agentic AI capstone · Team 17
 
-Six cooperating agents (Dialogue, Weather, Preference, Recommender, Critic, Order) orchestrated with **LangGraph**, a **Streamlit** UI, **SQLite** persistence and a provider-agnostic LLM client (local **Ollama**, Groq, Gemini, OpenRouter, OpenAI — or no LLM at all).
+## Run locally
 
-## 1. Quick start (local, plain venv)
+**Prerequisites:** Python 3.11 or later, pip, and internet access for installing
+dependencies or calling hosted services. Chef Moody chat requires an LLM provider
+key. The guided picker can rank dishes without an LLM. Live weather requires an
+OpenWeather key.
+
+1. From the project folder, create an environment and install the dependencies.
+
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   ```
+
+   On Windows PowerShell, use `.\.venv\Scripts\Activate.ps1` for the activation step.
+
+2. Create `.streamlit/secrets.toml` and add the settings you need. For example,
+   this enables OpenRouter chat and uses sample weather for supported cities.
+
+   ```toml
+   LLM_PROVIDER = "openrouter"
+   OPENROUTER_API_KEY = "your-openrouter-key"
+   WEATHER_MODE = "fixture"
+   ```
+
+   Set `LLM_MODEL` if you want to override the provider default. For live weather,
+   set `WEATHER_MODE = "live"` and add `OPENWEATHER_API_KEY`. To enable Cohere as
+   the fallback for chat and recommendation failures, add
+   `LLM_FALLBACK_PROVIDER = "cohere"` and `COHERE_API_KEY`.
+
+3. Start Streamlit.
+
+   ```bash
+   python -m streamlit run app.py
+   ```
+
+   Open [http://localhost:8501](http://localhost:8501). Select **Create account**
+   and choose a password of at least 12 characters. In **Discover**, open
+   **Chat with Chef Moody** or use the guided picker. Try “Something cooling in
+   Hyderabad under ₹300.”
+
+### Main dependencies
+
+[requirements.txt](requirements.txt) lists the Python packages. Streamlit displays
+the app, LangGraph coordinates the agents, Pydantic validates model output and
+responses, and the OpenAI Python SDK connects to compatible model providers.
+Python’s built-in SQLite module stores accounts and app data.
+
+## How a request flows through the code
+
+**Streamlit → MoodMunch service → LangGraph → Reply → Streamlit**
+
+1. [app.py](app.py) receives a chat message or guided-picker submission and passes
+   it, along with the current session, to `MoodMunch.chat()`.
+2. [service.py](moodmunch/service.py) starts a turn and invokes the graph.
+   **Dialogue** interprets chat with the configured model. Guided picks already
+   supply structured choices. **Preference** applies updates and loads favorites
+   and ratings.
+3. [graph.py](moodmunch/graph.py) routes the request based on the intent.
+
+   | Request | Route |
+   | --- | --- |
+   | Recommend dishes or show more | **Weather → Recommender → Critic**. Recommender ranks eligible dishes. Critic checks IDs and constraints, and can request a revision or an LLM fallback. |
+   | Select, confirm or cancel an order | **Order**. Selection opens a pending basket. Confirmation rechecks diet and allergies before saving the simulated order. |
+   | Ask for local weather | **Weather → Respond**. |
+   | Ask a general question | **Respond** displays the answer from Dialogue. |
+
+4. [respond.py](moodmunch/respond.py) builds the reply and dish cards. The service
+   returns them to Streamlit. The session carries chat history, temporary
+   preferences, shown dish IDs and the pending basket into later turns. SQLite
+   keeps saved preferences, favorites, ratings, completed simulated orders and
+   local traces.
+
+## Important files
+
+| File | What it does |
+| --- | --- |
+| [app.py](app.py), [ui.py](moodmunch/ui.py) | Run the Streamlit screens and render chat, the guided picker and dish cards. |
+| [service.py](moodmunch/service.py), [graph.py](moodmunch/graph.py) | Start each turn and determine which agents run. |
+| [agents/](moodmunch/agents/) | Contains Dialogue, Preference, Recommender, Critic and Order. Weather’s graph node calls [weather.py](moodmunch/weather.py) for live or sample conditions. |
+| [filters.py](moodmunch/filters.py), [catalog.py](moodmunch/catalog.py), [dishes.json](data/dishes.json) | Load the menu, enforce constraints such as diet and allergies, and rank eligible dishes. |
+| [llm.py](moodmunch/llm.py), [config.py](moodmunch/config.py), [schemas.py](moodmunch/schemas.py) | Connect to model providers, load settings, and define the structures used for preferences, sessions and replies. |
+| [login.py](moodmunch/login.py), [auth.py](moodmunch/auth.py), [recovery_mail.py](moodmunch/recovery_mail.py), [db.py](moodmunch/db.py) | Handle accounts, password recovery, reset emails and SQLite storage. |
+| [respond.py](moodmunch/respond.py), [monitoring.py](moodmunch/monitoring.py) | Format user-facing responses and, if enabled, send operational metrics to LangSmith. |
+| [assets/dishes/](assets/dishes/) | Stores local dish photos and [photo credits](assets/dishes/CREDITS.md). |
+| [tests/](tests/), [eval/](eval/) | Contains automated tests and a separate multi-turn evaluation harness. |
+
+## Optional features and deployment
+
+- **Feedback:** Rate a dish in the **Feedback** tab or in chat. The latest
+  rating affects future picks. One- and two-star ratings exclude a dish.
+  Four- and five-star ratings increase its ranking score.
+- **Password recovery:** Save a recovery email at signup or under
+  **Preferences → Password recovery**. You can also generate a one-time code
+  there. Email delivery requires `SMTP_HOST` and `SMTP_FROM`, plus any relay
+  credentials in `SMTP_USERNAME` and `SMTP_PASSWORD`. Emailed codes expire after
+  15 minutes. The default port is 587 with STARTTLS. Port 465 uses implicit TLS.
+- **Monitoring:** Set `LANGSMITH_TRACING = true` and `LANGSMITH_API_KEY` to enable
+  LangSmith metrics. The integration sends latency, intent, outcome, pick count
+  and agent names. Chat text and order details stay out of those metrics.
+- **Streamlit Community Cloud:** Deploy with `app.py` as the entry point. Put the
+  same top-level settings in the hosted app’s **Settings → Secrets**. Local
+  `.streamlit/secrets.toml` is ignored by Git. The shared `.streamlit/config.toml`
+  is for theme settings. Cloud SQLite data can be lost if the filesystem is reset.
+
+## Run checks
+
+Run the automated tests from the project folder.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python -m unittest discover -s tests
 ```
 
-**An LLM provider is required.** Configure `.streamlit/secrets.toml` with
-`LLM_PROVIDER = "openrouter"`, `OPENROUTER_API_KEY`, and your `LLM_MODEL`.
-There is no offline dialogue parser or mock application mode.
-
-**Step 2 – configure the app** in `.streamlit/secrets.toml`. Set
-`OPENWEATHER_API_KEY` and `WEATHER_MODE = "live"` for live weather.
-Other low-cost options: `groq` (fast, free tier, `GROQ_API_KEY`), `gemini`, `openrouter`, `openai` (`gpt-4o-mini`).
-Override the model with `LLM_MODEL=...`. Model names change over time — check your provider's current list.
-
-**Step 3 – run the app:**
-```bash
-streamlit run app.py
-```
-
-## 1b. The UI (food-app style)
-Top bar (logo · city box · live-weather chip · new chat), pill navigation, a **weather-themed hero banner**
-(rain → indigo ☔, heat → orange ☀️, cold → blue ❄️), one-tap **mood pills** (they go through the same agent
-pipeline as typed text, so context is preserved), live **active-filter chips**, an **"Inspired by today's weather"**
-row of round dish images, rich recommendation cards (price badge, Indian veg/non-veg mark, spice/kcal/protein,
-the agents' reason), a simulated-checkout card, and a "How I decided" agent trace under each reply.
-
-**Menu variety:** 70 dishes across 15 cuisines (Indian, South Indian, Street Food, Chinese, Italian, Thai,
-Japanese, Mexican, Mediterranean, Middle Eastern, Korean, Vietnamese, Continental, Dessert, Beverage). Browse them on the **Menu** page, tap a
-cuisine pill on Discover, or just say *"I want Thai"*. Saying *"Indian"* also covers South Indian and street food.
-
-**Food photographs:** the catalog uses local images in `assets/dishes/<dish_id>.jpg`.
-Replace a photo using the same dish ID to update it. Source and license information
-is preserved in `assets/dishes/CREDITS.md` and `photo_sources.json`; credits are
-also available through the UI. The former download script has been removed.
-
-### Accounts
-
-The app opens on a login page. Use **Create account** to choose a username and
-a password of at least 12 characters. Accounts and salted PBKDF2 password hashes
-are stored in the configured SQLite database. Each account has separate saved
-preferences, favorites, feedback and orders. Five failed login attempts lock that
-username for 15 minutes. **Log out** clears the browser session's chat and account
-state. Refreshing or reconnecting may require signing in again.
-
-Existing shared demo data is retained in SQLite and is not assigned to new accounts.
-For password recovery, save an email at signup or under **Preferences → Password
-recovery**. You can also generate and save a one-time recovery code there.
-Use the **Reset password** tab on the sign-in page to enter either code.
-Email reset codes expire after 15 minutes. Resetting a password signs out older sessions.
-
-To enable email delivery, set `SMTP_HOST` and `SMTP_FROM` in Streamlit Secrets.
-Set `SMTP_USERNAME` and `SMTP_PASSWORD` if your relay
-requires authentication. `SMTP_PORT` defaults to 587 with STARTTLS. Port 465
-uses implicit TLS.
-
-On Community Cloud, local SQLite data can be lost when the app is redeployed or
-its filesystem is reset; use persistent storage for durable accounts.
-
-### Response validation and monitoring
-
-`MoodMunch.chat()` returns a Pydantic `TurnResult` with validated reply text,
-dish cards, weather, order receipt and trace events. Use `result.model_dump(mode="json")`
-when a caller needs a JSON-compatible dictionary.
-
-To enable LangSmith, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in
-Streamlit Secrets. Set `LANGSMITH_PROJECT` to choose a
-project. It defaults to `MoodMunch`. Restart the app after changing these settings.
-
-Each LangSmith run records the turn's latency, intent, outcome, recommendation
-count and agent sequence. Chat text, preferences, reply text and order details
-stay out of LangSmith. Local SQLite traces remain available.
-
-## 2. Architecture
-
-```
-                         ┌────────────┐   ┌─────────────┐
- user message ─────────▶ │  Dialogue  │──▶│ Preference  │──┬─ recommend ─▶ Weather ─▶ Recommender ⇄ Critic ─┐
-                         └────────────┘   └─────────────┘  ├─ order / favorite / feedback / history ─▶ Order ┤
-                                                           └─ greet / thanks / other ───────────────────────┴▶ Respond
- Shared context: UserContext · Weather evidence · last shown dishes · pending order   (SQLite: profile, favorites, feedback, orders, traces)
-```
-
-| Agent | Role | LLM? |
-|---|---|---|
-| Dialogue | Intent + context-update extraction; rule parser is the fallback and the gate for order confirmation | optional |
-| Weather | OpenWeather call, 10-min cache, timeout, graceful fallback, timestamped evidence id | no |
-| Preference | Single owner of `UserContext`; saved vs. this-chat-only updates; reloads favorites/ratings | no |
-| Recommender | Hard filters **in code** → deterministic ranking → optional LLM re-rank + one-line reasons | optional |
-| Critic | Re-derives the eligible pool in code, then uses independent LLM inference to review explanation claims against catalog facts and context; bounded revise loop and reviewed fallback | yes |
-| Order | Strict state machine `idle → pending → placed`; re-checks allergy/diet at confirmation | no |
-
-### Design decisions (and why)
-- **Safety is code, not prompts.** Allergies and diet are hard filters in `filters.py`. The Recommender and the Critic both call it, so "safe" has one definition. Allergy removal is allowed but always comes with a double-check warning; allergy/diet are never auto-relaxed.
-- **The LLM is optional and fenced in.** It can't confirm an order, can't drop an allergy the rules detected, and everything it outputs is validated. Bad JSON/outage → rule-based fallback.
-- **Critic loop is bounded** (`MAX_REVISIONS`, default 2); afterwards a deterministic verified fallback is used, so a turn always ends.
-- **Context changes mid-conversation** ("actually my budget is 150", "I moved to Chennai", "I'm not vegetarian today") re-run the pipeline with the updated shared context. Scope matters: lasting facts are saved; "today / for now" is chat-only.
-- **FastAPI was skipped** (Streamlit calls the graph directly) — fewer moving parts and it deploys to Streamlit Cloud as-is. **Chroma was skipped** because with 20 dishes tag-based ranking is exact and simpler; the catalog loader is isolated if you want to add embeddings later.
-- **Dataclasses instead of Pydantic** for the shared context; LLM output is validated by hand in `_validate_llm`. Swapping in Pydantic only touches `schemas.py`.
-
-## 3. Evaluation (31 multi-turn scenarios)
-
-```bash
-python -m eval.run_eval                                    # multi-agent, 1 run
-python -m eval.run_eval --runs 5 --conditions multi,no-critic,single,tool,self-refine
-python -m eval.run_eval --only A01,B02 --runs 2 --verbose  # quick check
-python -m eval.run_eval --category safety --runs 5
-```
-Categories: basic · mid-chat context changes · safety/allergies · order flow · memory · robustness.
-Safety is judged against **ground-truth constraints written in each scenario**, not against what either system believes.
-
-**Conditions (ablations).** Each isolates one design factor:
-
-| Condition | What it is | Isolates |
-|---|---|---|
-| `multi` | Full system (code filters + LLM Critic) | — reference |
-| `no-critic` | Same, `CRITIC_MODE=structural` (deterministic checks only) | Marginal value of the LLM Critic |
-| `single` | One LLM call, whole catalog in the prompt, no code filters | Everything |
-| `tool` | One LLM agent whose only catalog access is a code-filtered `search_dishes` tool | Agent decomposition vs. code filtering |
-| `self-refine` | `single` + one self-critique/revision by the same model | Independent vs. self critique |
-
-**Statistics.** `--runs k` repeats every scenario to measure LLM variance. Reported per condition: scenario pass rate with a bootstrap 95% CI over scenarios, turn pass and violation rates with Wilson 95% CIs, flakiness (scenarios whose verdict changes across runs), LLM calls / tokens / p95 latency per turn, and a failure taxonomy. Conditions are compared with an **exact McNemar test** on per-scenario majority verdicts. Comparisons use only the **common checks** that apply to every system; order-flow, reply-text and shared-state checks need the multi-agent machinery and are reported separately.
-
-**Reproducibility.** Every run writes `eval/results/<timestamp>[_label].json` (plus `latest.json`) with the model, provider, git commit and dirty flag, arguments and per-turn records. Weather uses fixtures, so the remaining variance is the LLM's. `eval/results/` is git-ignored: copy the runs you cite into the report.
-
-**Experience log (self-improving loop).** Each recommendation turn is appended to `eval/results/experience.jsonl` as a `(context, action, reward)` record (`moodmunch/experience.py`): the constraints and weather the agents acted on, the dishes shown with the ranker's feature vector, and a reward with failure reasons. The ranker is linear (`score = RANK_WEIGHTS · dish_features`, `moodmunch/filters.py`), so a learning-to-rank model or contextual bandit can learn new weights from this log, and later from live rewards (orders, ratings), without changing the safety filters.
-
-## 4. Deploy to Streamlit Community Cloud
-1. Push to GitHub (`.env` and `data/moodmunch.db` are git-ignored).
-2. New app → select `app.py`. In **Secrets**, enter the top-level settings shown below with real keys.
-3. Use a **hosted** LLM there (e.g. `groq`); a local Ollama is not reachable from the cloud.
-4. The filesystem is ephemeral: saved preferences/orders reset when the app restarts. For persistence swap `db.py` to a hosted database.
-
-## 5. Project layout
-```
-app.py                 Streamlit UI (Discover/Chat, Menu, Favorites, Orders, Preferences, Weather, About)
-moodmunch/
-  graph.py             LangGraph wiring + built-in fallback runner
-  service.py           MoodMunch.chat(): the one entry point
-  agents/              dialogue, preference, recommender, critic, order
-  filters.py           deterministic constraint engine + ranking
-  weather.py llm.py db.py schemas.py respond.py config.py catalog.py
-data/dishes.json       70 dishes, 15 cuisines, diet/allergen/category metadata
-eval/                  scenarios.py (31) · run_eval.py
-tests/test_core.py     40 offline tests
-assets/dishes/         local photographs and source/license credits
-moodmunch/ui.py        CSS theme + HTML builders for the UI
-```
-
-## 6. What has and hasn't been verified
-Tests cover typed model outputs, constraint enforcement, critic rejection, and UI behavior using model-response fixtures. Live model behavior requires separate integration checks.
-
-## Secrets for development and Community Cloud
-
-For local development, put top-level settings in `.streamlit/secrets.toml`
-(which is ignored by Git):
-
-```toml
-LLM_PROVIDER = "openrouter"
-OPENROUTER_API_KEY = "your-primary-key"
-LLM_FALLBACK_PROVIDER = "cohere"
-COHERE_API_KEY = "your-fallback-key"
-WEATHER_MODE = "live"
-OPENWEATHER_API_KEY = "your-weather-key"
-```
-
-On Streamlit Community Cloud, enter those settings in **Settings → Secrets**.
-The shared `.streamlit/config.toml` contains only Streamlit theme settings.
-The web app reads all provider, weather, monitoring and email settings from
-`st.secrets`, with built-in defaults for omitted settings. Keep the keys at
-the top level and define each key once. CLI and evaluation runs still resolve
-settings from the process environment, local secrets, `.env`, then built-in defaults.
-Restart the app after changing secrets, since the application resource is cached.
-Python 3.11 or later is required for TOML support.
-
-## LLM dialogue understanding
-
-With OpenRouter enabled, Dialogue uses the model to interpret every chat message,
-including confirmations and follow-ups. It does not run the regex parser or
-silently fall back to it. If interpretation fails, the app asks the user to retry.
-Structured validation, catalog constraints, Critic checks, and the pending-order
-state remain enforced in code. The legacy offline parser has been removed. Tests use explicit model-response fixtures instead of a runtime parser.
-
-### Critic inference
-
-Set `LLM_FALLBACK_PROVIDER = "cohere"` and `COHERE_API_KEY` in Streamlit Secrets to use Cohere when
-Dialogue cannot interpret a chat turn with the primary provider, and for the
-final recommendation fallback. Order selections still require a separate
-confirmation. `COHERE_MODEL` can override the default `command-a-plus-05-2026`.
-Without a Cohere key, the final recommendation fallback uses the primary model.
-
-The Critic no longer uses regex claim matching. A separate LLM call reviews candidate explanations against structured catalog facts, user constraints and weather evidence. It handles paraphrases and negation and returns typed issues. Catalog membership, eligibility and structural checks remain deterministic. If semantic review is unavailable or invalid, the graph makes one more model call to select eligible IDs. Recommender receives Dialogue’s interpretation, the latest message and recent conversation on both passes. The fallback uses a fixed explanation and checks each ID against the catalog and current constraints.
-
-### No regex-based interpretation
-
-Application modules do not import or call Python regex. Dialogue and Critic use LLM inference for language understanding and semantic review. Allergy labels come from the model rather than a keyword/alias table. Standard JSON decoding validates model responses; standard URL encoding formats weather evidence identifiers. Typed catalog comparisons, numeric limits and database operations remain deterministic.
+The tests use controlled model responses. For a separate evaluation using a
+configured provider, run `python -m eval.run_eval`. Use
+`python -m eval.run_eval --help` for scenario filters and comparison options.
+Evaluation uses weather fixtures and saves results under `eval/results/`.
+Command-line tools resolve settings from the environment, local secrets,
+`.env` and built-in defaults, in that order.
