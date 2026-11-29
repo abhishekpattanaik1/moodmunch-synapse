@@ -173,6 +173,7 @@ OPENWEATHER_API_KEY = "your-weather-key"
 ```
 
 On Streamlit Community Cloud, enter those settings in **Settings → Secrets**.
+The shared `.streamlit/config.toml` contains only Streamlit theme settings.
 The web app reads all provider, weather, monitoring and email settings from
 `st.secrets`, with built-in defaults for omitted settings. Keep the keys at
 the top level and define each key once. CLI and evaluation runs still resolve

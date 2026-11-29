@@ -4,7 +4,7 @@ import time
 import streamlit as st
 
 from moodmunch import ui  # noqa: E402
-from moodmunch.config import get_settings  # noqa: E402
+from moodmunch.config import Settings, get_settings  # noqa: E402
 from streamlit.errors import StreamlitSecretNotFoundError
 from moodmunch.agents.recommender import deterministic_candidates  # noqa: E402
 from moodmunch.filters import KNOWN_ALLERGENS, violations  # noqa: E402
@@ -39,15 +39,19 @@ MOOD_OPTIONS = {
 
 
 @st.cache_resource(show_spinner=False)
-def get_app() -> MoodMunch:
-    try:
-        secrets = dict(st.secrets)
-    except StreamlitSecretNotFoundError:
-        secrets = {}
-    return MoodMunch(settings=get_settings(secrets))
+def get_app(settings: Settings) -> MoodMunch:
+    return MoodMunch(settings=settings)
 
 
-app = get_app()
+try:
+    secrets = dict(st.secrets)
+except StreamlitSecretNotFoundError as exc:
+    if exc.__cause__ is not None:
+        st.error("Streamlit couldn't read the Secrets TOML. Check for unquoted values or duplicate keys in App settings → Secrets.")
+        st.stop()
+    st.warning("Streamlit Secrets are missing. Add the app's settings in App settings → Secrets.")
+    secrets = {}
+app = get_app(get_settings(secrets))
 account = require_login(app.db, app.settings)
 _, account_label, logout_column = st.columns([6, 2, 1])
 with account_label:
@@ -545,6 +549,9 @@ Allergies and diet are enforced in code, never left to the model.
             st.markdown(contribution)
     st.caption(f"LLM: {app.llm.label} · orchestration: {app.engine} · weather mode: {app.settings.weather_mode} · "
                f"LLM calls this run: {app.llm.calls} (tokens in/out: {app.llm.prompt_tokens}/{app.llm.completion_tokens})")
+    st.caption(f"Primary model key: {'configured' if app.settings.llm_api_key else 'missing'} · "
+               f"Cohere fallback: {'configured' if app.deps.fallback_llm else 'inactive'} · "
+               f"OpenWeather key: {'configured' if app.settings.openweather_api_key else 'missing'}")
 
 # Attribution for the real photographs used throughout the catalog.
 photo_credits = ui.ASSET_DIR / "CREDITS.md"
