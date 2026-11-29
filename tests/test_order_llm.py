@@ -1,11 +1,44 @@
 """Orders consume the validated LLM intent and exact catalog ID."""
 import unittest
+from unittest.mock import Mock, patch
 from moodmunch.agents.order import handle
 from moodmunch.catalog import load_catalog
 from moodmunch.db import Database
+from moodmunch.llm import LLMError
 from moodmunch.schemas import Parsed, Session, UserContext
+from moodmunch.service import MoodMunch
 
 class TestLLMOrder(unittest.TestCase):
+    def test_dialogue_fallback_keeps_selection_and_confirmation_separate(self):
+        class ProviderBillingError(Exception):
+            status_code = 402
+
+        def out_of_credits(*args, **kwargs):
+            raise LLMError("No credits") from ProviderBillingError()
+
+        primary = Mock(enabled=True)
+        primary.complete_json.side_effect = out_of_credits
+        fallback = Mock(enabled=True)
+        fallback.complete_json.side_effect = [
+            {"intent": "select_dish", "dish_ref": "mint_lime_soda"},
+            {"intent": "confirm"},
+        ]
+        db = Database(":memory:")
+        with patch("moodmunch.service.get_cohere_fallback", return_value=fallback):
+            app = MoodMunch(db=db, llm=primary)
+        session = app.new_session("fallback-order")
+        session.last_shown = ["mint_lime_soda"]
+
+        selection = app.chat(session, "order the drink")
+        self.assertEqual(selection.outcome, "order_pending")
+        self.assertEqual(db.count_orders(session.user_id), 0)
+        self.assertTrue(selection.trace[0]["data"]["used_fallback"])
+
+        confirmation = app.chat(session, "yes, confirm")
+        self.assertEqual(confirmation.outcome, "order_placed")
+        self.assertEqual(db.count_orders(session.user_id), 1)
+        self.assertEqual(fallback.complete_json.call_count, 2)
+
     def test_select_confirm_and_repeat(self):
         db = Database(":memory:")
         cat = load_catalog()

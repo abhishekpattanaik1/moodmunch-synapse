@@ -17,12 +17,16 @@ class LLMError(RuntimeError):
     pass
 
 
-def extract_json(text: str) -> Dict[str, Any]:
+class LLMResponseError(LLMError):
+    """The provider responded without a usable JSON object."""
+
+
+def extract_json(text: str, required_key: Optional[str] = None) -> Dict[str, Any]:
     """Pull a JSON object out of a model reply (handles code fences and chatter)."""
     text = (text or "").strip()
     try:
         obj = json.loads(text)
-        if isinstance(obj, dict):
+        if isinstance(obj, dict) and (required_key is None or required_key in obj):
             return obj
     except json.JSONDecodeError:
         pass
@@ -34,9 +38,9 @@ def extract_json(text: str) -> Dict[str, Any]:
             obj, _ = decoder.raw_decode(text[index:])
         except json.JSONDecodeError:
             continue
-        if isinstance(obj, dict):
+        if isinstance(obj, dict) and (required_key is None or required_key in obj):
             return obj
-    raise LLMError("model did not return valid JSON")
+    raise LLMResponseError("model did not return the requested JSON object")
 
 
 class LLMClient:
@@ -89,7 +93,7 @@ class LLMClient:
             max_tokens = max(max_tokens, 4096)
         if self.s.llm_provider == "cohere" and json_mode:
             # The compatibility endpoint may emit reasoning ahead of the object.
-            max_tokens = max(max_tokens, 2048)
+            max_tokens = max(max_tokens, 4096)
         kwargs = dict(model=self.s.llm_model, messages=msgs, temperature=temperature,
                       max_tokens=max_tokens)
         if self.s.llm_provider == "cohere":
@@ -139,15 +143,16 @@ class LLMClient:
             self.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
         return resp.choices[0].message
 
-    def complete_json(self, system: str, user: str, **kw: Any) -> Dict[str, Any]:
-        return extract_json(self.complete(system, user, json_mode=True, **kw))
+    def complete_json(self, system: str, user: str, *, required_key: Optional[str] = None,
+                      **kw: Any) -> Dict[str, Any]:
+        return extract_json(self.complete(system, user, json_mode=True, **kw), required_key)
 
 
 _clients: Dict[Any, LLMClient] = {}
 
 
 def get_cohere_fallback(settings: Settings) -> Optional[LLMClient]:
-    if not settings.cohere_api_key:
+    if settings.llm_fallback_provider != "cohere" or not settings.cohere_api_key:
         return None
     return get_llm(replace(settings, llm_provider="cohere", llm_model=settings.cohere_model,
                            llm_base_url="https://api.cohere.ai/compatibility/v1",

@@ -74,13 +74,19 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
     cat, db, llm, cfg = deps.catalog, deps.db, deps.llm, deps.settings
 
     def dialogue(state: GraphState) -> Dict[str, Any]:
+        used_fallback = False
         if state.get("guided_context") is not None:
             parsed = Parsed(intent="recommend", source="guided form")
         else:
             parsed = parse_message(state["message"], state["session"], cat, llm)
+            if parsed.source == "llm_error" and deps.fallback_llm is not None:
+                fallback = parse_message(state["message"], state["session"], cat, deps.fallback_llm)
+                if fallback.source != "llm_error":
+                    parsed = fallback
+                    used_fallback = True
         return {"parsed": parsed, "intent": parsed.intent,
                 "trace": _ev(state, "Dialogue", f"intent={parsed.intent} (via {parsed.source})",
-                             updates=parsed.updates, rating=parsed.rating)}
+                             updates=parsed.updates, rating=parsed.rating, used_fallback=used_fallback)}
 
     def preference(state: GraphState) -> Dict[str, Any]:
         session, parsed, intent = state["session"], state["parsed"], state["intent"]
