@@ -1,6 +1,5 @@
 """Regression checks for recommendations being visible in the conversation."""
 import importlib.util
-import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -24,10 +23,12 @@ class TestChatRecommendations(unittest.TestCase):
                 {"field": "diet", "op": "set", "value": "vegan"},
                 {"field": "budget", "op": "set", "value": 200}]}
         llm.complete_json.side_effect = response
-        with patch("moodmunch.service.get_llm", return_value=llm), patch.dict(os.environ, {"DB_PATH": ":memory:", "LLM_PROVIDER": "openrouter",
-                                    "WEATHER_MODE": "fixture"}):
+        with patch("moodmunch.service.get_llm", return_value=llm):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"))
             app.secrets["LLM_PROVIDER"] = "openrouter"
+            app.secrets["LLM_FALLBACK_PROVIDER"] = "none"
+            app.secrets["DB_PATH"] = ":memory:"
+            app.secrets["WEATHER_MODE"] = "fixture"
             app.run(timeout=_TIMEOUT)
             self.assertFalse(app.exception)
             self.assertFalse(any(b.key == 'moody_launcher' for b in app.button))
