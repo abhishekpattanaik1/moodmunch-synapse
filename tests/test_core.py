@@ -75,6 +75,11 @@ class TestLLMGuards(unittest.TestCase):
     def test_extract_json(self):
         self.assertEqual(extract_json('noise ```json\n{"a": 1}\n``` more'), {"a": 1})
         self.assertEqual(extract_json('Sure! {"a": 2} hope that helps'), {"a": 2})
+        self.assertEqual(
+            extract_json('Consider {"field":"item_type","value":"drink"}. Final: {"intent":"recommend"}',
+                         required_key="intent"),
+            {"intent": "recommend"},
+        )
         with self.assertRaises(LLMError):
             extract_json("no json here")
 

@@ -192,10 +192,12 @@ state remain enforced in code. The legacy offline parser has been removed. Tests
 
 ### Critic inference
 
-Set `COHERE_API_KEY` in the environment or Streamlit secrets to use Cohere for
-the final recommendation fallback. The first pass uses the configured primary
-provider. `COHERE_MODEL` can override the default `command-a-plus-05-2026`.
-Without a Cohere key, the fallback uses the primary model.
+Set `LLM_FALLBACK_PROVIDER = "cohere"` and `COHERE_API_KEY` in the environment
+or Streamlit secrets to use Cohere when
+Dialogue cannot interpret a chat turn with the primary provider, and for the
+final recommendation fallback. Order selections still require a separate
+confirmation. `COHERE_MODEL` can override the default `command-a-plus-05-2026`.
+Without a Cohere key, the final recommendation fallback uses the primary model.
 
 The Critic no longer uses regex claim matching. A separate LLM call reviews candidate explanations against structured catalog facts, user constraints and weather evidence. It handles paraphrases and negation and returns typed issues. Catalog membership, eligibility and structural checks remain deterministic. If semantic review is unavailable or invalid, the graph makes one more model call to select eligible IDs. Recommender receives Dialogue’s interpretation, the latest message and recent conversation on both passes. The fallback uses a fixed explanation and checks each ID against the catalog and current constraints.
 

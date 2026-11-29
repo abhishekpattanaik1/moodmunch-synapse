@@ -130,7 +130,8 @@ def recommend(
                    "Use the fixed reason 'Matches your current food constraints.'")
     eligible_ids = {dish.id for dish, _ in shortlist}
     try:
-        data = llm.complete_json(system, user, max_tokens=450, temperature=0.0 if fallback else 0.3)
+        data = llm.complete_json(system, user, max_tokens=450, temperature=0.0 if fallback else 0.3,
+                                 required_key="picks")
         response = RecommendationOutput.model_validate(data)
         if response.picks:
             cands = []

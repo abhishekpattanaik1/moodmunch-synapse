@@ -60,6 +60,7 @@ class Settings:
     smtp_from: Optional[str] = None
     smtp_username: Optional[str] = None
     smtp_password: Optional[str] = None
+    llm_fallback_provider: str = "cohere"
     cohere_api_key: Optional[str] = None
     cohere_model: str = "command-a-plus-05-2026"
 
@@ -86,6 +87,9 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
     provider = setting("LLM_PROVIDER", "openrouter").strip().lower()
     if provider not in PRESETS:
         raise ValueError("Unsupported LLM_PROVIDER; configure a supported LLM provider such as openrouter")
+    fallback_provider = setting("LLM_FALLBACK_PROVIDER", "cohere").strip().lower()
+    if fallback_provider not in {"cohere", "none"}:
+        raise ValueError("LLM_FALLBACK_PROVIDER must be cohere or none")
     preset = PRESETS[provider]
     model = setting("LLM_MODEL") or preset.get("model", "")
     base_url = setting("LLM_BASE_URL") or preset.get("base_url")
@@ -111,6 +115,7 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         smtp_from=setting("SMTP_FROM") or None,
         smtp_username=setting("SMTP_USERNAME") or None,
         smtp_password=setting("SMTP_PASSWORD") or None,
+        llm_fallback_provider=fallback_provider,
         cohere_api_key=setting("COHERE_API_KEY") or None,
         cohere_model=setting("COHERE_MODEL") or "command-a-plus-05-2026",
         critic_mode=(setting("CRITIC_MODE", "llm") or "llm").strip().lower(),

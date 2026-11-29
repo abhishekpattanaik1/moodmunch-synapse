@@ -5,7 +5,7 @@ import logging
 import json
 from typing import Dict, List, Optional
 
-from ..llm import LLMClient, LLMError
+from ..llm import LLMClient, LLMError, LLMResponseError
 from ..schemas import Dish, Parsed, Session, Update, UserContext, to_jsonable
 
 logger = logging.getLogger(__name__)
@@ -163,27 +163,27 @@ def llm_parse(text: str, session: Session, last_shown_names: List[str], llm: LLM
     }
     user = json.dumps(to_jsonable(payload), ensure_ascii=False)
     for attempt in range(2):
-        response = llm.complete_json(_SYSTEM, user, max_tokens=1000, temperature=0.0)
-        # Some models identify matching catalog entries on recommendation
-        # turns instead of emitting category updates. Preserve that semantic
-        # interpretation using the selected entries' typed catalog metadata.
-        if response.get("intent") in ("recommend", "more") and catalog:
-            refs = response.get("dish_refs")
-            if isinstance(refs, list):
-                ids = [ref.get("id") if isinstance(ref, dict) else ref for ref in refs]
-                selected = [catalog[did] for did in ids if isinstance(did, str) and did in catalog]
-                updates = response.get("updates") or []
-                if selected and isinstance(updates, list):
-                    types = {dish.item_type for dish in selected}
-                    if len(types) == 1 and not any(isinstance(u, dict) and u.get("field") == "item_type" for u in updates):
-                        updates.append({"field": "item_type", "op": "set", "value": types.pop(), "scope": "session"})
-                    if (all(dish.item_type == "drink" and "cold_served" in dish.tags for dish in selected)
-                            and not any(isinstance(u, dict) and u.get("field") == "serving_temperature" for u in updates)):
-                        updates.append({"field": "serving_temperature", "op": "set", "value": "cold", "scope": "session"})
-                    response["updates"] = updates
         try:
+            response = llm.complete_json(_SYSTEM, user, max_tokens=1000, temperature=0.0, required_key="intent")
+            # Some models identify matching catalog entries on recommendation
+            # turns instead of emitting category updates. Preserve that semantic
+            # interpretation using the selected entries' typed catalog metadata.
+            if response.get("intent") in ("recommend", "more") and catalog:
+                refs = response.get("dish_refs")
+                if isinstance(refs, list):
+                    ids = [ref.get("id") if isinstance(ref, dict) else ref for ref in refs]
+                    selected = [catalog[did] for did in ids if isinstance(did, str) and did in catalog]
+                    updates = response.get("updates") or []
+                    if selected and isinstance(updates, list):
+                        types = {dish.item_type for dish in selected}
+                        if len(types) == 1 and not any(isinstance(u, dict) and u.get("field") == "item_type" for u in updates):
+                            updates.append({"field": "item_type", "op": "set", "value": types.pop(), "scope": "session"})
+                        if (all(dish.item_type == "drink" and "cold_served" in dish.tags for dish in selected)
+                                and not any(isinstance(u, dict) and u.get("field") == "serving_temperature" for u in updates)):
+                            updates.append({"field": "serving_temperature", "op": "set", "value": "cold", "scope": "session"})
+                        response["updates"] = updates
             return _validate_llm(response)
-        except (ValueError, TypeError, KeyError) as exc:
+        except (LLMResponseError, ValueError, TypeError, KeyError) as exc:
             logger.warning("Dialogue response validation failed: %s; attempt=%s",
                            type(exc).__name__, attempt + 1)
             if attempt:
