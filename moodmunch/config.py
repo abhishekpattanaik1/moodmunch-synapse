@@ -60,6 +60,8 @@ class Settings:
     smtp_from: Optional[str] = None
     smtp_username: Optional[str] = None
     smtp_password: Optional[str] = None
+    cohere_api_key: Optional[str] = None
+    cohere_model: str = "command-a-plus-05-2026"
 
 
 def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
@@ -109,6 +111,8 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         smtp_from=setting("SMTP_FROM") or None,
         smtp_username=setting("SMTP_USERNAME") or None,
         smtp_password=setting("SMTP_PASSWORD") or None,
+        cohere_api_key=setting("COHERE_API_KEY") or None,
+        cohere_model=setting("COHERE_MODEL") or "command-a-plus-05-2026",
         critic_mode=(setting("CRITIC_MODE", "llm") or "llm").strip().lower(),
         langsmith_tracing=setting("LANGSMITH_TRACING", "false").strip().lower() in {"true", "1", "yes"},
         langsmith_api_key=setting("LANGSMITH_API_KEY") or None,

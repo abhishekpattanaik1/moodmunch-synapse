@@ -166,7 +166,7 @@ class TestRecommenderChat(unittest.TestCase):
         llm.complete_json.side_effect = [
             {"intent": "more", "updates": []},
             LLMError("provider unavailable"),
-            LLMError("provider unavailable"),
+            {"picks": [{"id": "pani_puri", "reason": "A vegan snack."}]},
         ]
         app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
         session = app.new_session("show-more-test", "Pune")
@@ -194,7 +194,7 @@ class TestRecommenderChat(unittest.TestCase):
         llm.complete_json.side_effect = [
             {"intent": "more", "updates": [{"field": "needs", "op": "add", "value": "spicy"}]},
             LLMError("unavailable"),
-            LLMError("unavailable"),
+            {"picks": [{"id": "vada_pav", "reason": "A spicier option."}]},
         ]
         app = MoodMunch(db=Database(":memory:"), llm=llm, weather_provider=fixture_weather)
         session = app.new_session("spicy-follow-up", "Pune")

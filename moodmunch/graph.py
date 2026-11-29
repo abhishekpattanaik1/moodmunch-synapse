@@ -6,7 +6,7 @@
                                          └─ everything else ─────────────────────────────┴→ Respond
 
 The Recommender⇄Critic loop is bounded by MAX_REVISIONS; after that the Critic
-substitutes a deterministic, verified fallback so a turn always terminates safely.
+can ask Recommender for one final model selection and verify its catalog IDs.
 
 LangGraph is a required application dependency.
 """
@@ -19,7 +19,7 @@ from .agents import critic as critic_agent
 from .agents import order as order_agent
 from .agents.dialogue import parse_message
 from .agents.preference import apply_updates, context_from_profile, persist_saved
-from .agents.recommender import deterministic_candidates, recommend
+from .agents.recommender import recommend
 from .config import Settings
 from .db import Database
 from .llm import LLMClient
@@ -43,6 +43,7 @@ class GraphState(TypedDict, total=False):
     ratings: Dict[str, int]
     weather: Any
     candidates: List[Dict[str, Any]]
+    recommendation_error: Optional[str]
     verdict: Any
     revisions: int
     exclude_ids: List[str]
@@ -62,6 +63,7 @@ class Deps:
     catalog: Dict[str, Dish]
     settings: Settings
     weather_provider: Callable[[Optional[str]], Weather]
+    fallback_llm: Optional[LLMClient] = None
 
 
 def _ev(state: GraphState, agent: str, summary: str, **data: Any) -> List[Dict[str, Any]]:
@@ -128,10 +130,10 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
         guided = state.get("guided_context") is not None
         res = recommend(cat, session.ctx, state.get("weather"), state.get("favorites", []),
                         state.get("ratings", {}), llm, state.get("exclude_ids", []),
-                        use_llm=not guided and attempt < cfg.max_revisions, message=state["message"],
-                        history=session.history)
+                        use_llm=not guided, message=state["message"],
+                        history=session.history, parsed=state.get("parsed"))
         ids = [c["id"] for c in res["candidates"]]
-        return {"candidates": res["candidates"],
+        return {"candidates": res["candidates"], "recommendation_error": res["llm_error"],
                 "trace": _ev(state, "Recommender", f"attempt {attempt}: pool={res['pool_size']}, picks={ids}",
                              used_llm=res["used_llm"], llm_error=res["llm_error"])}
 
@@ -142,43 +144,37 @@ def build_nodes(deps: Deps) -> Dict[str, Callable[[GraphState], Dict[str, Any]]]
         favorites = state.get("favorites", [])
         ratings = state.get("ratings", {})
         weather = state.get("weather")
+        guided = state.get("guided_context") is not None
+
+        def model_fallback(issues: List[Dict[str, Any]]) -> Dict[str, Any]:
+            result = recommend(cat, session.ctx, weather, favorites, ratings, deps.fallback_llm or llm,
+                               state.get("exclude_ids", []), use_llm=not guided,
+                               message=state.get("message", ""), history=session.history,
+                               parsed=state.get("parsed"), fallback=True)
+            candidates = result["candidates"]
+            # Fallback uses only model-selected IDs and a fixed reason. Check
+            # every ID against the user's constraints before displaying it.
+            checked = critic_agent.review(candidates, cat, session.ctx, weather, ratings,
+                                          semantic=False, favorites=favorites)
+            checked.action = "fallback"
+            if candidates and checked.ok:
+                return {"verdict": checked, "candidates": candidates,
+                        "trace": _ev(state, "Critic", "verified model fallback",
+                                     pool=checked.pool_size, review_issues=issues)}
+            return {"verdict": checked, "candidates": [], "outcome": "critic_unavailable",
+                    "trace": _ev(state, "Critic", "model fallback unavailable or rejected",
+                                 issues=checked.issues, review_issues=issues)}
+
+        if state.get("recommendation_error"):
+            return model_fallback([])
         verdict = critic_agent.review(state.get("candidates", []), cat, session.ctx, weather,
                                       ratings, llm=llm, semantic=semantic, favorites=favorites)
-        if any(issue["code"] == "critic_error" for issue in verdict.issues):
-            verdict.action = "fallback"
-            parsed = state.get("parsed")
-            if parsed is not None and parsed.intent == "more":
-                cands = deterministic_candidates(cat, session.ctx, weather, favorites, ratings)
-                cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
-                checked = critic_agent.review(cands, cat, session.ctx, weather, ratings,
-                                              semantic=False, favorites=favorites)
-                if checked.ok:
-                    checked.action = "fallback"
-                    return {"verdict": checked, "candidates": cands,
-                            "trace": _ev(state, "Critic", "verified catalog fallback", pool=checked.pool_size)}
-            return {"verdict": verdict, "candidates": [], "outcome": "critic_unavailable",
-                    "trace": _ev(state, "Critic", "LLM review unavailable", issues=verdict.issues)}
-        revisions = state.get("revisions", 0)
         if verdict.ok:
             return {"verdict": verdict,
                     "trace": _ev(state, "Critic", "approved", pool=verdict.pool_size)}
-        if revisions >= cfg.max_revisions:  # out of retries: safe deterministic fallback
-            verdict.action = "fallback"
-            cands = deterministic_candidates(cat, session.ctx, weather, favorites, ratings)
-            fallback_verdict = critic_agent.review(cands, cat, session.ctx, weather, ratings,
-                                                   llm=llm, semantic=semantic, favorites=favorites)
-            if not fallback_verdict.ok:
-                # Catalog descriptions can contain unsupported claims too. Use a
-                # factual explanation, then verify the replacement independently.
-                cands = [{**c, "reason": "Matches your current food constraints."} for c in cands]
-                fallback_verdict = critic_agent.review(cands, cat, session.ctx, weather, ratings,
-                                                       llm=llm, semantic=semantic, favorites=favorites)
-                if not fallback_verdict.ok:
-                    cands = []
-            return {"verdict": verdict, "candidates": cands,
-                    "outcome": "critic_unavailable" if any(i["code"] == "critic_error" for i in fallback_verdict.issues) else "",
-                    "trace": _ev(state, "Critic", "rejected -> deterministic fallback", issues=verdict.issues,
-                                 fallback_issues=fallback_verdict.issues)}
+        revisions = state.get("revisions", 0)
+        if any(issue["code"] == "critic_error" for issue in verdict.issues) or revisions >= cfg.max_revisions:
+            return model_fallback(verdict.issues)
         verdict.action = "revise"
         return {"verdict": verdict, "revisions": revisions + 1,
                 "exclude_ids": list(dict.fromkeys(state.get("exclude_ids", []) + verdict.flagged_ids)),
