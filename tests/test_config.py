@@ -46,6 +46,15 @@ class TestSecretSettings(unittest.TestCase):
         self.assertEqual(settings.llm_provider, "groq")
         self.assertEqual(settings.weather_mode, "fixture")
 
+    def test_blank_environment_weather_key_does_not_hide_cloud_secret(self):
+        for env_key, expected in (("", "fake-cloud-weather"),
+                                  ("   ", "fake-cloud-weather"),
+                                  (" fake-env-weather ", "fake-env-weather")):
+            with self.subTest(env_key=env_key):
+                with patch.dict(os.environ, {"OPENWEATHER_API_KEY": env_key}):
+                    settings = get_settings({"OPENWEATHER_API_KEY": " fake-cloud-weather "})
+                self.assertEqual(settings.openweather_api_key, expected)
+
     def test_missing_secrets_uses_defaults(self):
         settings = get_settings()
         self.assertEqual(settings.llm_provider, "openrouter")

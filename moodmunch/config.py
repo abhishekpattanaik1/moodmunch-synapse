@@ -79,6 +79,7 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
                 secrets = tomllib.load(stream)
     values.update({k: str(v) for k, v in (secrets or {}).items()
                    if isinstance(v, (str, int, float, bool))})
+    configured_weather_key = (values.get("OPENWEATHER_API_KEY") or "").strip()
     values.update(os.environ)
 
     def setting(key: str, default: Optional[str] = None) -> Optional[str]:
@@ -105,7 +106,7 @@ def get_settings(secrets: Optional[Mapping[str, Any]] = None) -> Settings:
         llm_base_url=base_url,
         llm_api_key=api_key,
         llm_timeout=float(setting("LLM_TIMEOUT", "45")),
-        openweather_api_key=setting("OPENWEATHER_API_KEY") or None,
+        openweather_api_key=(setting("OPENWEATHER_API_KEY") or "").strip() or configured_weather_key or None,
         weather_mode=setting("WEATHER_MODE", "live").strip().lower(),
         default_city=setting("DEFAULT_CITY") or None,
         db_path=setting("DB_PATH") or str(ROOT / "data" / "moodmunch.db"),
