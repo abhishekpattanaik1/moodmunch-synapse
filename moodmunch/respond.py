@@ -180,7 +180,7 @@ def compose(state: Dict[str, Any], session: Session, catalog: Dict[str, Dish], f
         question = state["parsed"].clarification
         parts.append(question or "Which part would you like to change: the meal, drink, budget, or selected dishes?")
     elif intent == "greet":
-        parts.append("Hi! I'm **MoodMunch** 🍜 — I suggest meals based on the weather, your tastes and your budget.\n\n" + HELP)
+        parts.append("Hi! I'm **Chef Moody** 🍜 — I suggest meals based on the weather, your tastes and your budget.\n\n" + HELP)
     elif intent == "thanks":
         parts.append("You're welcome! Anything else I can help you eat? 😊")
     elif intent == "reset":
