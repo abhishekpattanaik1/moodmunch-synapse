@@ -29,7 +29,7 @@ OpenWeather key.
 2. If you do not already have `.streamlit/secrets.toml`, copy the example file.
 
    ```bash
-   cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+   cp secrets.toml.example .streamlit/secrets.toml
    ```
 
    The guided picker uses sample weather and works without API keys. To enable
