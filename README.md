@@ -26,14 +26,14 @@ OpenWeather key.
 
    On Windows PowerShell, use `.\.venv\Scripts\Activate.ps1` for the activation step.
 
-2. Create `.streamlit/secrets.toml` and add the settings you need. For example,
-   this enables OpenRouter chat and uses sample weather for supported cities.
+2. If you do not already have `.streamlit/secrets.toml`, copy the example file.
 
-   ```toml
-   LLM_PROVIDER = "openrouter"
-   OPENROUTER_API_KEY = "your-openrouter-key"
-   WEATHER_MODE = "fixture"
+   ```bash
+   cp .streamlit/secrets.toml.example .streamlit/secrets.toml
    ```
+
+   The guided picker uses sample weather and works without API keys. To enable
+   Chef Moody chat, uncomment `OPENROUTER_API_KEY` in your copy and add your key.
 
    Set `LLM_MODEL` if you want to override the provider default. For live weather,
    set `WEATHER_MODE = "live"` and add `OPENWEATHER_API_KEY`. To enable Cohere as
