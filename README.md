@@ -7,7 +7,7 @@ and confirm a simulated order. The app includes 70 dishes across 15 cuisine labe
 IIT Roorkee · Agentic AI capstone · Team 17
 
 **Live app:** [https://mood-munch.streamlit.app/](https://mood-munch.streamlit.app/)
-**GitHub pull request:** [GitHub PR #22](https://github.com/abhishekpattanaik1/moodmunch-synapse/pull/22)
+**GitHub repository:** [GitHub repository](https://github.com/abhishekpattanaik1/moodmunch-synapse)
 
 ## Run locally
 
