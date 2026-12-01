@@ -6,6 +6,8 @@ and confirm a simulated order. The app includes 70 dishes across 15 cuisine labe
 
 IIT Roorkee · Agentic AI capstone · Team 17
 
+**Live app:** [https://mood-munch.streamlit.app/](https://mood-munch.streamlit.app/)
+
 ## Run locally
 
 **Prerequisites:** Python 3.11 or later, pip, and internet access for installing
